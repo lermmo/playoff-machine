@@ -126,8 +126,9 @@ For every priced outcome your season produces (like "BUF #1 seed +X"):
 - The user id is random per browser (`pm-uid`). With a valid key the commissioner becomes `owner` on every device.
 
 ### Local state
-- localStorage `pm-plus` holds `{p, wk, conf, bconf, tier, br, nick, ltab, step}`. Older saves without `step` or `bconf` load fine.
-- `pm-intro` hides the welcome screen. It only shows for a brand new browser (no `pm-plus`).
+- localStorage `pm-plus` holds `{p, wk, conf, bconf, tier, br, brt, nick, ltab, step, bv}`. `brt` marks which of the 13 bracket games the user has actually tapped (old saves with a non-default `br` load as fully tapped). `bv` means the Bets step was visited with picks (it gets a check). Older saves without these keys load fine.
+- `pm-intro` hides the welcome screen. It shows until the user starts, as long as they have no picks (survives a reload).
+- `pm-coach` hides the yellow "How it works" card on Picks. After "Start from the favorites" the card also says every game was filled with the favorite.
 
 ## Page today
 
@@ -139,18 +140,21 @@ Four steps, one job per screen. The URL hash tracks the step (`#picks`, `#bracke
 - **1 Picks:**
   - sticky week bar plus the 14-chip field strip. Tap the strip to open the full field sheet (`#field`): seed plates with prices, division standings, how the ties broke.
   - the ⋯ menu holds Undo, favorites or clear for this week, favorites for every game, Copy Liam's picks, Clear everything.
-  - game cards: away / tie / home, records, a FAVORED tag on the FPI favorite, a yellow "Flip it: X in, Y out" line on games that decide a spot, and "n of m friends agree" after you pick. Finals collapse to one row.
+  - game cards: away / tie / home, records, a FAVORED tag on the FPI favorite, a yellow "⚡ If the X win: ..." line on games that decide a spot, and an agree line after you pick (names friends when 3 or fewer have picked, otherwise "k of n friends agree"). Finals collapse to one row.
   - toasts with Undo say what changed in the field.
 - **2 Bracket:** your Super Bowl champ banner with conference prices, AFC/NFC toggle, tap-to-advance rounds, then the Super Bowl.
-- **3 Bets:** "Your season says bet these". Best bets (Core) listed first; Needs some luck (Swing), Long shots, and Safe but small (Banker) are collapsed. Each bet shows "$10 pays $X" and "n games can sink it" with those games. The chart is behind "Show chart" (open by default on desktop). "How we pick these" explains the math in two lines.
+- **3 Bets:** "Your season says bet these". Best bets (Core) listed first, one per team and at most 5; the rest sit in a collapsed "More best bets"; Needs some luck (Swing), Long shots, and Safe but small (Banker) are collapsed. Each bet leads with what $10 pays (American odds in small print) and "n games can sink it" with those games. The chart is behind "Show chart" (open by default on desktop). "How we pick these" explains the math in two lines.
 - **4 Group:**
   - commissioner tools card at the top, owner only, collapsed (log finals, add a friend by code, remove seasons).
   - Save card, which becomes the "You're on the board" card after saving: rank once finals exist, your champ, the friend most like you, teams only you have in (or your boldest call), Compare and Share buttons.
-  - tabs: Leaderboard (with Style: Chalk / Bold / Wild from the boldness score), Group picks (champs plus who makes the playoffs vs FanDuel), Compare (you vs one friend: teams only one of you has, 7-row seed tables, where you split).
+  - tabs: Leaderboard (with Spice: Mild / Spicy / Wild from boldness plus underdog picks ÷ 10, thresholds 3.5 and 7), Group picks (champs plus who makes the playoffs vs FanDuel), Compare (you vs one friend: teams only one of you has, 7-row seed tables, where you split).
   - Pick codes, collapsed at the bottom.
 - **Share links:** `/?code=PM1...&from=Name` shows "Name sent you their season" with Load it / No thanks. The params are stripped from the URL.
 
 ## UX notes
+
+Odds are shown as "$10 pays $X" everywhere a casual fan reads them (field sheet, bracket, bets). Raw American odds only appear in small print on bets.
+
 
 The Dec 2026 redesign answered a first-time phone test: one long scroll, too much text, betting jargon, long shots topping the bets list, a long Compare, and no "done" moment after saving. Keep new work inside that shape: one job per step, one primary button, plain fan words.
 

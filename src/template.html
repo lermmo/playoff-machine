@@ -78,6 +78,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .coach[hidden]{display:none}
 .coach ol{margin:6px 0 10px;padding-left:20px;font-size:15px}
 .coach li{margin:3px 0}
+.coach p{margin:6px 0 2px;font-weight:600;font-size:15px}
 .g.flashc{animation:flc 1.6s ease}
 @keyframes flc{0%,50%{box-shadow:0 0 0 3px var(--flag)}100%{box-shadow:none}}
 .ib{flex:none;width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-size:20px;font-weight:700;cursor:pointer;line-height:1}
@@ -339,7 +340,7 @@ details.codes p{font-size:14px;color:var(--mute);margin-top:6px}
       </div>
     </div>
     <div id="incoming2" style="margin-top:12px"></div>
-    <div class="coach" id="coach" hidden><b>How it works</b><ol><li>Tap the team you think wins. Tap it again to undo.</li><li>The chips up top are your playoff field. Watch them move as you pick.</li><li>Done with a week? Hit the yellow Next button.</li></ol><button class="gbtn pri" data-act="coachx">Got it</button></div>
+    <div class="coach" id="coach" hidden><b>How it works</b><p id="coachfav" hidden>We filled every game with the favorite. Change any you disagree with. ⚡ games decide playoff spots.</p><ol><li>Tap the team you think wins. Tap it again to undo.</li><li>The chips up top are your playoff field. Watch them move as you pick.</li><li>Done with a week? Hit the yellow Next button.</li></ol><button class="gbtn pri" data-act="coachx">Got it</button></div>
     <div class="wtools" id="wtools"></div>
     <div class="games" id="games"></div>
     <p class="hint" style="text-align:center;margin-top:12px">Tap a pick again to clear it.</p>
@@ -361,6 +362,7 @@ details.codes p{font-size:14px;color:var(--mute);margin-top:6px}
   <div id="betsEmpty" hidden><div class="frm"><button class="gbtn pri" data-step="picks">Go make picks</button></div></div>
   <div id="betsBody">
   <div class="blist" id="bcore"></div>
+  <details class="more" id="dMore" hidden><summary><span>More best bets <small id="nMore"></small></span></summary><p class="empty">Also good, but the same teams as above or a bit weaker.</p><div class="blist" id="bmore"></div></details>
   <div id="bbr"></div>
   <details class="more" id="dSwing"><summary><span>Needs some luck <small id="nSwing"></small></span></summary><p class="empty">Pays plus money, but 3 to 6 games can sink it.</p><div class="blist" id="bswing"></div></details>
   <details class="more" id="dLong"><summary><span>Long shots <small id="nLong"></small></span></summary><p class="empty">Big payouts that 7 or more games can sink.</p><div class="blist" id="blong"></div></details>
@@ -393,7 +395,7 @@ details.codes p{font-size:14px;color:var(--mute);margin-top:6px}
     <div class="shd"><h2 id="sheetT">Your playoff field</h2><button class="x" id="sheetX" aria-label="Close">×</button></div>
     <div class="ctog" role="group" aria-label="Conference"><button data-conf="AFC">AFC</button><button data-conf="NFC">NFC</button></div>
     <div class="confs"><div class="conf" id="cAFC"><div class="board" id="bAFC"></div><p class="wcl" id="wAFC"></p></div><div class="conf" id="cNFC"><div class="board" id="bNFC"></div><p class="wcl" id="wNFC"></p></div></div>
-    <p class="skey">Arrows compare with the field if the season ended today. Prices are FanDuel's odds for that seed.</p>
+    <p class="skey">Arrows compare with the field if the season ended today. Dollar amounts are what $10 pays at FanDuel if that team lands there.</p>
   </div>
   <div class="sheetpaper"><div class="wrap">
     <h3>Divisions</h3>
@@ -434,7 +436,7 @@ if(!/^[01]{13}$/.test(S.brt||""))S.brt=BR0;
 if(!STEPS.includes(S.step))S.step="picks";
 if(!["AFC","NFC"].includes(S.bconf))S.bconf="AFC";
 if(!(S.wk>=13&&S.wk<=18))S.wk=13;
-function save(){try{localStorage.setItem("pm-plus",JSON.stringify({p:S.p,wk:S.wk,conf:S.conf,bconf:S.bconf,tier:S.tier,br:S.br,brt:S.brt,nick:S.nick,ltab:S.ltab,step:S.step}))}catch(e){}}
+function save(){try{localStorage.setItem("pm-plus",JSON.stringify({p:S.p,wk:S.wk,conf:S.conf,bconf:S.bconf,tier:S.tier,br:S.br,brt:S.brt,nick:S.nick,ltab:S.ltab,step:S.step,bv:S.bv}))}catch(e){}}
 let RESULTS={};
 const PASTG=PAST.map(g=>({a:g.a,h:g.h,as:g.as,hs:g.hs,r:g.as>g.hs?g.a:g.as<g.hs?g.h:"T"}));
 function games(p){return [...PASTG,...FUT.map(g=>({a:g.a,h:g.h,r:RESULTS[g.id]||p[g.id]||null}))]}
@@ -485,7 +487,7 @@ function field(){
       const note=R.notes[t+(i<4?"_seed":"_wc")]||(i<4?R.notes[t]:null);
       let sub=`${rec(s)} · ${N.DIV[t].slice(4)}${i<4?" champ":""}`;if(note&&note.over.length)sub=`${rec(s)} · over ${note.over.join(", ")} on ${note.why}`;
       const px=i<7?(SEEDM[t]&&SEEDM[t][i]):(MM[t]&&MM[t][1]);
-      el.innerHTML=`<span class="sd">${i<7?i+1:""}</span>${chip(t)}<span class="nm">${nm(t)}<small>${sub}</small></span>${mv}<span class="px">${px!=null?fo(px):"-"}<small>${i<7?"this seed":"to miss"}</small></span>`});
+      el.innerHTML=`<span class="sd">${i<7?i+1:""}</span>${chip(t)}<span class="nm">${nm(t)}<small>${sub}</small></span>${mv}<span class="px">${px!=null?money(10*dec(px)):"-"}<small>${px!=null?(i<7?"on $10":"on $10 to miss"):"no price"}</small></span>`});
     const s=n=>nm(R.seeds[c][n-1]);
     document.getElementById("w"+c).innerHTML=`Wild card: <b>${s(7)} at ${s(2)}</b> · <b>${s(6)} at ${s(3)}</b> · <b>${s(5)} at ${s(4)}</b> · ${s(1)} rest`}
   document.querySelectorAll("[data-conf]").forEach(b=>b.setAttribute("aria-pressed",S.conf==b.dataset.conf));
@@ -520,17 +522,18 @@ function incoming(){const h=INCOMING?`<div class="incoming"><b>${INCOMING.from?e
 // ---------- bets ----------
 const TIERNAME={Core:"Best bet",Swing:"Needs some luck","Long shot":"Long shot",Banker:"Safe but small",Thin:"Thin"};
 const hingeTxt=o=>o.br.length?o.br.slice(0,3).map(id=>`<button data-jump="${id}" aria-label="Go to ${GI[id].lab}">${GI[id].lab}</button>`).join("")+(o.br.length>3?`<span>+${o.br.length-3} more</span>`:""):"";
-function betRow(o){return `<div class="bt" data-k="${o.k}">${chip(o.t)}<div class="bl"><b>${nm(o.t)}: ${o.lab}</b><small>${o.br.length?`${o.br.length} game${o.br.length>1?"s":""} can sink it`:"No single game can sink it"}</small>${o.br.length?`<div class="hinge">${hingeTxt(o)}</div>`:""}</div><div class="bo">${fo(o.o)}<small>$10 pays ${money(10*dec(o.o))}</small></div></div>`}
+function betRow(o){return `<div class="bt" data-k="${o.k}">${chip(o.t)}<div class="bl"><b>${nm(o.t)}: ${o.lab}</b><small>${o.br.length?`${o.br.length} game${o.br.length>1?"s":""} can sink it`:"No single game can sink it"}</small>${o.br.length?`<div class="hinge">${hingeTxt(o)}</div>`:""}</div><div class="bo">${money(10*dec(o.o))}<small>on $10 · ${fo(o.o)}</small></div></div>`}
 const byScore=(a,b)=>b.score-a.score||a.br.length-b.br.length;
 function tierList(t){const l=OUT.filter(o=>o.tier==t);return t=="Banker"?l.sort((a,b)=>b.o-a.o||a.br.length-b.br.length):l.sort(byScore)}
+function bestSplit(){const seen={},core=[],more=[];tierList("Core").forEach(o=>{if(core.length<5&&!seen[o.t]){seen[o.t]=1;core.push(o)}else more.push(o)});return {core,more}}
 function bets(){
-  const n=called(),core=tierList("Core"),sw=tierList("Swing"),ls=tierList("Long shot"),bk=tierList("Banker");
+  const n=called(),{core,more}=bestSplit(),sw=tierList("Swing"),ls=tierList("Long shot"),bk=tierList("Banker");
   const ret=core.reduce((s,o)=>s+10*dec(o.o),0);
   document.getElementById("betsEmpty").hidden=!!n;document.getElementById("betsBody").hidden=!n;
   document.getElementById("bsum").innerHTML=!n?`Pick some games first. Your bets show up here.`:`${core.length==1?`<b>1 best bet.</b> $10 on it pays ${money(ret)} if it hits.`:core.length?`<b>${core.length} best bets.</b> $10 on each is ${money(10*core.length)}. If all ${core.length} hit, you get back ${money(ret)}.`:`<b>No best bets yet.</b> Check the riskier ones below.`}${n<FUT.length?`<small>Based on ${n} of ${FUT.length} games. Pick the rest for the full list.</small>`:""}`;
-  {const B=bracketFor(R,S.br),rows=[];for(const [c,i] of [["AFC",5],["NFC",11]])if(isDec(i)){const t=B.champs[c],o=CONF[c][t];rows.push(`<div class="bt">${chip(t)}<div class="bl"><b>${nm(t)} win the ${c}</b><small>Your bracket pick</small></div><div class="bo">${o!=null?`${fo(o)}<small>$10 pays ${money(10*dec(o))}</small>`:`<small style="color:var(--mute)">No price in the snapshot</small>`}</div></div>`)}
+  {const B=bracketFor(R,S.br),rows=[];for(const [c,i] of [["AFC",5],["NFC",11]])if(isDec(i)){const t=B.champs[c],o=CONF[c][t];rows.push(`<div class="bt">${chip(t)}<div class="bl"><b>${nm(t)} win the ${c}</b><small>Your bracket pick</small></div><div class="bo">${o!=null?`${money(10*dec(o))}<small>on $10 · ${fo(o)}</small>`:`<small style="color:var(--mute)">No price in the snapshot</small>`}</div></div>`)}
     document.getElementById("bbr").innerHTML=rows.length?`<h4>From your bracket</h4>${rows.join("")}`:`<p class="empty"><button class="lnkb inl" data-step="bracket">Play out your bracket</button> to add conference title bets.</p>`}
-  document.getElementById("bcore").innerHTML=core.map(betRow).join("");
+  document.getElementById("bcore").innerHTML=core.map(betRow).join("");document.getElementById("dMore").hidden=!more.length;document.getElementById("nMore").textContent=more.length;document.getElementById("bmore").innerHTML=more.map(betRow).join("");
   for(const [id,l] of [["Swing",sw],["Long",ls],["Bank",bk]]){document.getElementById("n"+id).textContent=l.length;document.getElementById("b"+id.toLowerCase()).innerHTML=l.length?l.map(betRow).join(""):`<p class="empty">None in your season.</p>`}
   if(document.getElementById("mapBox").open)drawMap();
 }
@@ -567,14 +570,14 @@ document.querySelectorAll("details.more").forEach(d=>d.addEventListener("toggle"
 document.addEventListener("click",e=>{const sm=e.target.closest("details.more>summary");if(sm)sm.parentElement.dataset.user=1},true);
 
 // ---------- chrome: stepper + bottom bar ----------
-let WELCOME=false,INCOMING=null,JUMP=null;
-function doJump(){if(!JUMP)return;const id=JUMP;JUMP=null;setTimeout(()=>{const el=document.querySelector(`[data-gid="${id}"]`);if(el){el.scrollIntoView({block:"center"});el.classList.add("flashc")}},60)}
+let WELCOME=false,INCOMING=null,JUMP=null,FROMBETS=false;
+function doJump(){if(!JUMP)return;const id=JUMP;JUMP=null;setTimeout(()=>{const el=document.querySelector(`[data-gid="${id}"]`);if(el){el.scrollIntoView({block:"center"});el.classList.add("flashc")}if(FROMBETS){FROMBETS=false;toast("Flip it if you want. Your bets update.",false,6000,`<button data-step="bets">Back to bets</button>`)}},60)}
 function chrome(){
-  const n=called(),core=OUT.filter(o=>o.tier=="Core").length,mine=typeof mySeason=="function"?mySeason():null;
+  const n=called(),core=bestSplit().core.length,mine=typeof mySeason=="function"?mySeason():null;
   const unsaved=mine&&(JSON.stringify(mine.p)!==JSON.stringify(S.p)||mine.br!==S.br);
   const B=R?bracketFor(R,S.br):null,bk=brDone();
-  const sub={picks:n==FUT.length?"All done":`${n}/${FUT.length}`,bracket:isDec(12)&&B?`${B.sb} wins`:`${bk}/13`,bets:n?`${core} best`:"",group:mine?(unsaved?"Changed":"Saved"):"Not yet"};
-  const ok={picks:n==FUT.length,bracket:isDec(12),group:mine&&!unsaved};
+  const sub={picks:n==FUT.length?"All done":`${n}/${FUT.length}`,bracket:isDec(12)&&B?`${B.sb} wins`:`${bk}/13`,bets:n&&(S.bv||n==FUT.length)?`${core} best`:"",group:mine?(unsaved?"Changed":"Saved"):"Not yet"};
+  const ok={picks:n==FUT.length,bracket:isDec(12),bets:!!(S.bv&&n),group:mine&&!unsaved};
   document.getElementById("steps").innerHTML=STEPS.map((s,i)=>`<button class="st${ok[s]?" stok":""}" data-step="${s}" ${S.step==s?'aria-current="step"':""}><i>${ok[s]?"✓":i+1}</i><span>${["Picks","Bracket","Bets","Group"][i]}<small>${sub[s]}</small></span></button>`).join("");
   const bb=document.getElementById("bbar"),bn=document.getElementById("bnext"),bs=document.getElementById("bstat");
   bb.hidden=WELCOME&&S.step=="picks";
@@ -586,13 +589,13 @@ function chrome(){
   else{if(!mine){stat="Not saved yet";lab="Save my season";act="save"}else if(unsaved){stat="<b>Changes not saved</b>";lab="Update my season";act="save"}else{stat="<b>Saved ✓</b>you're on the board";lab="Share my season";act="share"}}
   bs.innerHTML=stat;bn.textContent=lab;bn.dataset.act=act;
 }
-function showStep(st){S.step=st;save();document.querySelectorAll("[data-screen]").forEach(el=>el.hidden=el.dataset.screen!=st);
+function showStep(st){S.step=st;if(st=="bets"&&called())S.bv=1;save();document.querySelectorAll("[data-screen]").forEach(el=>el.hidden=el.dataset.screen!=st);
   document.getElementById("welcome").hidden=!WELCOME;document.getElementById("pickwrap").hidden=WELCOME;
   closeMenu();document.getElementById("toast").classList.remove("on");chrome();window.scrollTo(0,0);if(st=="picks"){if(!WELCOME){let seen=true;try{seen=!!localStorage.getItem("pm-coach")}catch(e){}if(!seen)document.getElementById("coach").hidden=false}doJump()}if(st=="bets"){const mb=document.getElementById("mapBox");if(innerWidth>=900)mb.open=true;drawMap()}}
 function go(st){if(location.hash!="#"+st)location.hash=st;else showStep(st)}
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h=="field"){showSheet(true);return}SHEETPUSH=false;showSheet(false);const st=h=="league"?"group":h;if(STEPS.includes(st)&&st!=S.step)showStep(st);else if(STEPS.includes(st))chrome()});
 
-let tt;function toast(html,undo=true){const t=document.getElementById("toast");t.innerHTML=`<span>${html}</span>${undo&&S.hist.length?`<button data-act="undo">Undo</button>`:""}`;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2000)}
+let tt;function toast(html,undo=true,ms=2000,btn=""){const t=document.getElementById("toast");t.innerHTML=`<span>${html}</span>${btn||(undo&&S.hist.length?`<button data-act="undo">Undo</button>`:"")}`;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),ms)}
 function diffMsg(A,B){const fa=new Set([...A.seeds.AFC,...A.seeds.NFC]),fb=new Set([...B.seeds.AFC,...B.seeds.NFC]);
   const ins=[...fb].filter(t=>!fa.has(t)),outs=[...fa].filter(t=>!fb.has(t));const changed=new Set();
   for(const c of ["AFC","NFC"])B.seeds[c].forEach((t,i)=>{if(A.seeds[c][i]!=t)changed.add(t)});
@@ -611,7 +614,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");
   if(!b)return;const d=b.dataset;
   if(d.pick){push();const cur=S.p[d.pick];if(cur==d.team)delete S.p[d.pick];else S.p[d.pick]=d.team;render({toast:true});return}
   if(b.id=="menuBtn"){const m=document.getElementById("menuPop");m.hidden=!m.hidden;b.setAttribute("aria-expanded",String(!m.hidden));document.getElementById("undo").disabled=!S.hist.length;return}
-  if(d.preset||d.start){const v=d.preset||d.start;push();if(v=="mine")S.p={...MINE};else if(v=="fpi")S.p=Object.fromEntries(FUT.map(g=>[g.id,g.fav]));else S.p={};closeMenu();if(d.start){closeIntro();S.wk=13}render();
+  if(d.preset||d.start){const v=d.preset||d.start;push();if(v=="mine")S.p={...MINE};else if(v=="fpi")S.p=Object.fromEntries(FUT.map(g=>[g.id,g.fav]));else S.p={};closeMenu();if(d.start){closeIntro();S.wk=13;document.getElementById("coachfav").hidden=v!="fpi"}render();
     toast(v=="mine"?"Loaded Liam's picks.":v=="fpi"?"Every game set to the favorite.":"All picks cleared.",!d.start);if(d.start)goWeek(13);return}
   if(d.inc){if(d.inc=="load"&&INCOMING){push();S.p=INCOMING.p;S.br=INCOMING.br;S.brt="1111111111111";closeIntro();toast(`Loaded ${INCOMING.from?esc(INCOMING.from)+"'s":"their"} season.`)}INCOMING=null;incoming();render();return}
   if(d.step){go(d.step);return}
@@ -625,7 +628,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");
     if(a=="share"){shareMine();return}
     if(STEPS.includes(a)){go(a);return}}
   if(b.id=="mini"){openField();return}
-  if(d.jump){const g=GI[d.jump];if(!g)return;S.wk=g.w;JUMP=g.id;weeks();gamesView();go("picks");if(S.step=="picks")doJump();return}
+  if(d.jump){const g=GI[d.jump];if(!g)return;FROMBETS=S.step=="bets";S.wk=g.w;JUMP=g.id;weeks();gamesView();go("picks");if(S.step=="picks")doJump();return}
   if(b.id=="sheetX"){closeField();return}
   if(d.br!=null){brTap(+d.br,d.side);return}
   if(d.bconf){S.bconf=d.bconf;bracket();save();return}
@@ -633,12 +636,12 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");
   if(d.wk){S.wk=+d.wk;hideToast();weeks();gamesView();chrome();save();return}
   if(d.wkfill){push();FUT.filter(g=>g.w==S.wk).forEach(g=>{if(d.wkfill=="fav")S.p[g.id]=g.fav;else delete S.p[g.id]});closeMenu();render({toast:true});return}
   if(d.conf){S.conf=d.conf;field();save();return}
-  if(b.id=="copy"){const txt=tierList("Core").map(o=>`${nm(o.t)}: ${o.lab} ${fo(o.o)}`).join("\n");const out=document.getElementById("copied");if(!txt){out.textContent="No best bets to copy";return}try{navigator.clipboard.writeText(txt).then(()=>{out.textContent="Copied"},()=>{out.textContent="Copy is blocked here"})}catch(err){out.textContent="Copy is blocked here"}return}
+  if(b.id=="copy"){const txt=bestSplit().core.map(o=>`${nm(o.t)}: ${o.lab} ${fo(o.o)}`).join("\n");const out=document.getElementById("copied");if(!txt){out.textContent="No best bets to copy";return}try{navigator.clipboard.writeText(txt).then(()=>{out.textContent="Copied"},()=>{out.textContent="Copy is blocked here"})}catch(err){out.textContent="Copy is blocked here"}return}
 });
 document.addEventListener("keydown",e=>{if(e.key=="Escape"){if(!document.getElementById("sheet").hidden)closeField();closeMenu()}});
 __LEAGUE__
 {const q=new URLSearchParams(location.search);const c=q.get("code");if(c){const dd=decode(c);if(dd)INCOMING={p:dd.p,br:dd.br,from:(q.get("from")||"").trim().slice(0,24)};q.delete("code");q.delete("from");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}}
-{let seen=false;try{seen=!!localStorage.getItem("pm-intro")}catch(e){}WELCOME=FRESH&&!seen}
+{let seen=false;try{seen=!!localStorage.getItem("pm-intro")}catch(e){}WELCOME=!seen&&!Object.keys(S.p).length}
 document.getElementById("todayMini").innerHTML=miniHTML(TODAY);
 {const h=location.hash.slice(1),st=h=="league"?"group":h;if(STEPS.includes(st))S.step=st;if(WELCOME)S.step="picks";history.replaceState(null,"",location.pathname+location.search+"#"+S.step)}
 render();
