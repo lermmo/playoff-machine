@@ -108,6 +108,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .side .tn{font-weight:700;font-size:14px;line-height:1.15;overflow:hidden}
 .side .tn>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side .tn small{display:block;font-weight:500;font-size:12px;color:var(--mute);white-space:nowrap}
+.side .tn small.ml{color:var(--ink);font-weight:600}
 .side .tn em{font-style:normal;font-weight:700;font-size:10px;letter-spacing:.04em;margin:0 4px;color:var(--win)}
 .side .chip{width:30px}
 .side.on{color:#fff;border-color:transparent}
@@ -315,7 +316,7 @@ details.codes p{font-size:14px;color:var(--mute);margin-top:6px}
 </head>
 <body>
 <header class="hd">
-<div class="wrap brand"><b>Playoff Machine</b><span>FanDuel odds, Dec 2. Not live.</span></div>
+<div class="wrap brand"><b>Playoff Machine</b><span id="oddsLine">FanDuel odds, Dec 2. Not live.</span></div>
 </header>
 <nav class="steps" aria-label="Steps"><div class="wrap" id="steps"></div></nav>
 
@@ -376,7 +377,7 @@ details.codes p{font-size:14px;color:var(--mute);margin-top:6px}
     <div class="legend"><span><i style="background:var(--win)"></i>Best bets</span><span><i style="background:var(--flag)"></i>Needs some luck</span><span><i style="background:var(--red)"></i>Long shots</span><span><i style="background:#4a74c9"></i>Safe but small</span><span><i style="background:var(--mute)"></i>Other</span></div>
   </details>
   <details class="more"><summary><span>How we pick these</span></summary><div class="expl">
-    <p>Your picks produce outcomes FanDuel priced on Dec 2, like "Bills get the 1 seed". For each one, we flip your picks one game at a time and count how many flips would sink it.</p>
+    <p>Your picks produce outcomes FanDuel prices, like "Bills get the 1 seed". For each one, we flip your picks one game at a time and count how many flips would sink it.</p>
     <p>Best bets pay more than you put in and only 0 to 2 games can sink them. Bets on the same team win and lose together, so don't count them twice.</p>
   </div></details>
   <div class="frm"><button class="tbtn" id="copy">Copy best bets</button><span id="copied" role="status" class="hint"></span></div>
@@ -640,11 +641,19 @@ const miniHTML=(R2,changed)=>["AFC","NFC"].map(c=>`<span class="cl">${c}</span><
 function mini(changed){document.getElementById("mini").innerHTML=miniHTML(R,changed)}
 function weeks(){const el=document.getElementById("weeks");el.innerHTML=[13,14,15,16,17,18].map(w=>{const gs=FUT.filter(g=>g.w==w),n=gs.filter(g=>S.p[g.id]||RESULTS[g.id]).length;return `<button class="wk${n==gs.length?" done":""}" data-wk="${w}" aria-pressed="${S.wk==w}">Wk ${w}<small>${n==gs.length?"✓ done":n+"/"+gs.length}</small></button>`}).join("");
   const a=el.querySelector("[aria-pressed=true]");if(a){const l=a.offsetLeft-el.offsetLeft,r=l+a.offsetWidth;if(l<el.scrollLeft)el.scrollLeft=l-4;else if(r>el.scrollLeft+el.clientWidth)el.scrollLeft=r-el.clientWidth+4}}
+let LIVE=null;
+function mlTxt(g,cls){const L=LIVE&&LIVE.games&&LIVE.games[g.a+"-"+g.h];const o=L&&L.ml[cls=="a"?0:1];return o!=null?`<small class="ml">$10 pays ${money(10*dec(o))}</small>`:""}
+function applyLive(d){const F=d.futures||{};
+  for(const c of ["AFC","NFC","SB"])if(F[c]&&Object.keys(F[c]).length)CONF[c]=F[c];
+  for(const [k,px] of Object.entries(F))if(/^(AFC|NFC) /.test(k))for(const [t,o] of Object.entries(px)){DFIN[t]=DFIN[t]||[null,null,null,null];DFIN[t][0]=o}
+  LIVE=d;const ago=Math.max(0,Math.round((Date.now()-d.at)/60000));
+  document.getElementById("oddsLine").textContent=`Live FanDuel odds, updated ${ago<60?ago+" min":Math.round(ago/60)+" hr"} ago.`}
+function loadLive(){fetch("/api/odds").then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.live)return;applyLive(d);render()}).catch(()=>{})}
 function gamesView(){
   {const gs=FUT.filter(g=>g.w==S.wk&&!RESULTS[g.id]),any=gs.some(g=>S.p[g.id]),all=gs.every(g=>S.p[g.id]==g.fav);document.getElementById("wtools").innerHTML=`${all?"":`<button data-wkfill="fav">Pick favorites this week</button>`}${any?`<button data-wkfill="clear">Clear this week</button>`:""}`}
   document.getElementById("games").innerHTML=FUT.filter(g=>g.w==S.wk).map(g=>{const fin=RESULTS[g.id],mp=S.p[g.id],p=fin||mp,L=LEV[g.id];
     if(fin){const w=fin=="T"?"Tie":`${nm(fin)} won`;return `<div class="g fin" data-gid="${g.id}">${fin=="T"?"":chip(fin)}<span class="ft">FINAL</span><span>${w}</span>${mp?(mp==fin?'<span class="ok">You had it ✓</span>':'<span class="no">You had '+(mp=="T"?"a tie":nm(mp))+'</span>'):'<span class="np">Not picked</span>'}</div>`}
-    const side=(t,cls)=>{const on=p==t,off=p&&p!=t;return `<button class="side ${cls}${on?" on":""}${off?" off":""}" style="${on?`background:${T[t][1]}`:""}" data-pick="${g.id}" data-team="${t}" aria-pressed="${on}" aria-label="${nm(t)}${cls=="a"?" at "+nm(g.h):" vs "+nm(g.a)+", home"}">${chip(t)}<span class="tn"><span>${nm(t)}</span><small>${cls=="h"&&g.pa!=null&&g.fav==t?"<em>FAVORED</em>":""}${rec(R.S[t])}${cls=="a"&&g.pa!=null&&g.fav==t?"<em>FAVORED</em>":""}</small></span></button>`};
+    const side=(t,cls)=>{const on=p==t,off=p&&p!=t;return `<button class="side ${cls}${on?" on":""}${off?" off":""}" style="${on?`background:${T[t][1]}`:""}" data-pick="${g.id}" data-team="${t}" aria-pressed="${on}" aria-label="${nm(t)}${cls=="a"?" at "+nm(g.h):" vs "+nm(g.a)+", home"}">${chip(t)}<span class="tn"><span>${nm(t)}</span><small>${cls=="h"&&g.pa!=null&&g.fav==t?"<em>FAVORED</em>":""}${rec(R.S[t])}${cls=="a"&&g.pa!=null&&g.fav==t?"<em>FAVORED</em>":""}</small>${mlTxt(g,cls)}</span></button>`};
     return `<div class="g${L?" lev":""}" data-gid="${g.id}"><div class="row">${side(g.a,"a")}<button class="tie${p=="T"?" on":""}" data-pick="${g.id}" data-team="T" aria-pressed="${p=="T"}" aria-label="Tie">tie</button>${side(g.h,"h")}</div>${L?`<p class="lv">⚡ If the ${nm(L.other)} win: ${L.txt}</p>`:""}${agreeLine(g,mp)}</div>`}).join("");
 }
 function incoming(){const h=INCOMING?`<div class="incoming"><b>${INCOMING.from?esc(INCOMING.from)+" sent you their season.":"Someone sent you a season."}</b><div class="frm"><button class="gbtn pri" data-inc="load">Load it</button><button class="gbtn" data-inc="no">No thanks</button></div></div>`:"";
@@ -770,7 +779,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");
   if(b.id=="copy"){const txt=bestSplit().core.map(o=>`${nm(o.t)}: ${o.lab} ${fo(o.o)}`).join("\n");const out=document.getElementById("copied");if(!txt){out.textContent="No best bets to copy";return}try{navigator.clipboard.writeText(txt).then(()=>{out.textContent="Copied"},()=>{out.textContent="Copy is blocked here"})}catch(err){out.textContent="Copy is blocked here"}return}
 });
 document.addEventListener("keydown",e=>{if(e.key=="Escape"){if(!document.getElementById("sheet").hidden)closeField();closeMenu()}});
-// FanDuel conference winner prices from the Dec 2 recording (top five each)
+// FanDuel conference winner prices from the Dec 2 recording (top five each). Replaced by live prices from /api/odds when available.
 const CONF={AFC:{BUF:195,JAX:470,CIN:480,KC:490,DEN:750},NFC:{SF:180,CHI:420,LAR:700,MIN:900,DET:1000}};
 // ---------- bracket ----------
 function bracketFor(R,bits){
@@ -978,6 +987,7 @@ document.getElementById("todayMini").innerHTML=miniHTML(TODAY);
 render();
 incoming();
 showStep(S.step);
+loadLive();
 leagueInit();
 }
 </script>

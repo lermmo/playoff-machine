@@ -33,6 +33,7 @@ src/future.json     93 remaining games, weeks 13 to 18
 build.py            puts src/ together into index.html
 index.html          BUILD OUTPUT. Never edit by hand. Run `python3 build.py`.
 api/db.js           Vercel function: group storage on Vercel Blob
+api/odds.js         Vercel function: live FanDuel odds from The Odds API, cached in Blob
 tools/dev.mjs       local server with in-memory storage (same rules as api/db.js)
 thumb.png           1200x630 link preview image
 ```
@@ -56,6 +57,7 @@ Pushing to `main` on GitHub (lermmo/playoff-machine) makes Vercel deploy automat
 Environment variables:
 - `BLOB_READ_WRITE_TOKEN`: set automatically by the connected Blob store `playoff-machine-group`.
 - `COMMISH_KEY`: the commissioner secret word. Liam has it. Never commit it or print it.
+- `ODDS_API_KEY`: The Odds API key (free tier, 500 credits a month). Never commit it or print it.
 
 ## Data model
 
@@ -88,7 +90,8 @@ Environment variables:
 - Whenever a club is eliminated, the remaining clubs restart from step 1.
 
 ### Odds (data.js)
-- These come from a FanDuel snapshot taken Dec 2, 2026 (Ontario). They're **not live**, and the UI says so.
+- These come from a FanDuel snapshot taken Dec 2, 2026 (Ontario). Don't invent or hand-edit them.
+- **Live layer:** `/api/odds` pulls FanDuel (US) prices from The Odds API: Super Bowl, AFC/NFC and division winner futures, plus game moneylines and spreads. It caches in Blob at `pm-odds/live.json` and spreads the remaining monthly credits over the rest of the month (refresh at most hourly). On load the page fetches it and overwrites `CONF.AFC/NFC/SB` and `DFIN[t][0]`, shows "$10 pays" under each team on game cards, and the header says "Live FanDuel odds, updated X ago". If it fails, everything falls back to the snapshot silently. Seed, make/miss and win-total prices stay on the snapshot (The Odds API doesn't carry them).
 - `SEEDM`: price for each team to finish as seed 1 to 7.
 - `DFIN`: division finish, 1st to 4th.
 - `MM`: make or miss the playoffs.
@@ -166,4 +169,4 @@ The Dec 2026 redesign answered a first-time phone test: one long scroll, too muc
 - The commissioner flow: `?key=` sets the key, which is stripped from the URL, and owner tools appear.
 - Logged finals lock those games for everyone, and the leaderboard scores them.
 - No horizontal scroll at 390 px. No console errors.
-- The 93-game set and the odds snapshot. Don't invent or refresh odds.
+- The 93-game set and the odds snapshot. Don't invent odds; live prices only come through `/api/odds`.

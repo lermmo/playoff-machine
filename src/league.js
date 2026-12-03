@@ -1,4 +1,4 @@
-// FanDuel conference winner prices from the Dec 2 recording (top five each)
+// FanDuel conference winner prices from the Dec 2 recording (top five each). Replaced by live prices from /api/odds when available.
 const CONF={AFC:{BUF:195,JAX:470,CIN:480,KC:490,DEN:750},NFC:{SF:180,CHI:420,LAR:700,MIN:900,DET:1000}};
 // ---------- bracket ----------
 function bracketFor(R,bits){
