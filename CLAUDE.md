@@ -96,6 +96,7 @@ Environment variables:
 - Pulls ESPN's free public scoreboard (`site.api.espn.com`, no key, no Odds API credits) for weeks 13 to 18 and adds completed games to `league/results` as the winner or `"T"`. Only ids in `future.json` count. ESPN abbreviations that differ go through `ALIAS` in `api/_finals.js`.
 - Triggers: the page calls `/api/results` on load and every 10 minutes while visible, and a daily Vercel cron (`vercel.json`) calls it too. It syncs with ESPN at most every 10 minutes (`pm-results/sync.json` holds `{at, applied}`).
 - Manual always wins: an id already in `r`, or one auto-applied before, is never written again. If Liam clears or changes a result in commissioner tools, it sticks.
+- Health check: `/api/results?check=12` parses a played week (1 to 12) against `past.json` and writes nothing.
 - Failures return `{ok:false}` with status 200 and change nothing. Clients get new finals through the normal 12 second poll.
 
 ### Odds (data.js)
