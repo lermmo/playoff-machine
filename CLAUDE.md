@@ -1,0 +1,182 @@
+# Playoff Machine Plus
+
+Liam's NFL sandbox for him and his friends. Each person calls every remaining regular-season game (weeks 13 to 18 of the 2026 season), and the playoff field re-seeds live using real NFL tiebreakers. Then they play out the bracket, see which FanDuel futures their season says to bet, and save their season to a shared group board to compare with friends.
+
+Live at https://playoff-machine-five.vercel.app. It's used mostly on phones, by friends who have never seen it before.
+
+## Who it's for and what matters
+
+- The users are casual NFL fans in a group chat, not bettors with spreadsheets. If a friend can't figure out a screen in 5 seconds, it's wrong.
+- Mobile first. Design for a 390 px wide screen, and treat desktop as a bonus.
+- The core loop:
+  1. Pick games.
+  2. Watch the field change.
+  3. Play out the bracket.
+  4. See bets.
+  5. Save to the group.
+  6. Compare.
+- Everything else supports that loop.
+- Copy style: short, confident, plain. No em dashes. No hedging. No filler.
+
+## Architecture
+
+There's no framework and no bundler, just plain JavaScript. The site deploys as one HTML file plus one serverless function.
+
+```
+src/template.html   page markup, CSS and main app script, with placeholders
+src/engine.js       NFL standings and tiebreaker engine (window.NFL)
+src/data.js         team names and colours, plus the FanDuel odds snapshot
+src/league.js       group board: saving, comparing, commissioner tools, pick codes, bracket
+src/shim.js         storage client: talks to /api/db (it implements a claude.use()-style API)
+src/past.json       179 completed games, weeks 1 to 12, with scores
+src/future.json     93 remaining games, weeks 13 to 18
+build.py            puts src/ together into index.html
+index.html          BUILD OUTPUT. Never edit by hand. Run `python3 build.py`.
+api/db.js           Vercel function: group storage on Vercel Blob
+tools/dev.mjs       local server with in-memory storage (same rules as api/db.js)
+thumb.png           1200x630 link preview image
+```
+
+`build.py` swaps each `__ENGINE__`, `__PAST__`, `__FUT__`, `__DATA__` and `__LEAGUE__` placeholder in the template for the matching file. It also puts the shim in front of the first `<script>` and adds the og: meta tags. Always run it after editing anything in `src/`, and commit both `src/` and `index.html`.
+
+### Run locally
+
+```
+python3 build.py && node tools/dev.mjs
+```
+
+- Open http://localhost:3000 to use it as a friend.
+- Open http://localhost:3000/?key=dev to use it as the commissioner.
+- Test in a 390x844 mobile viewport. Playwright is a good fit. Use separate browser contexts for different users, since each browser gets its own random user id in localStorage.
+
+### Deploy
+
+Pushing to `main` on GitHub (lermmo/playoff-machine) makes Vercel deploy automatically. The Vercel project is `playoff-machine` on team `nf-l`. Production is public, and preview builds sit behind Vercel login.
+
+Environment variables:
+- `BLOB_READ_WRITE_TOKEN`: set automatically by the connected Blob store `playoff-machine-group`.
+- `COMMISH_KEY`: the commissioner secret word. Liam has it. Never commit it or print it.
+
+## Data model
+
+### Games
+- **future.json** entries look like `{w, a, h, pa, ph, win, src, id}`:
+  - `a` is the away team and `h` the home team.
+  - `pa` and `ph` are ESPN FPI win percentages.
+  - `win` is Liam's own pick from his ESPN Playoff Machine recording.
+  - `src` is `"you"` (Liam's pick), `"fpi"` (FPI favourite) or `"unk"`.
+  - The id format is `g{week}-{away}-{home}`.
+- **Picks:** `S.p` maps a game id to a team abbreviation, `"T"` for a tie, or nothing for uncalled.
+- **Ties** count as half a win everywhere.
+
+### Engine (engine.js)
+- It's validated: with Liam's picks it reproduces ESPN's seeds exactly. Treat it as correct, and don't refactor it casually.
+- `NFL.standings(games)` returns:
+  - `S`: per-team records.
+  - `seeds`: `{AFC, NFC, AFC_rest, NFC_rest}`.
+  - `divOrder`.
+  - `notes`: the explanation for each tiebreak.
+- Division tiebreak order:
+  1. head-to-head
+  2. division record
+  3. common games
+  4. conference record
+  5. strength of victory
+  6. strength of schedule
+  7. point differential, standing in for the coin flip
+- Wild-card tiebreaks: reduce to the best club per division first, then head-to-head sweep, conference record, common games (minimum 4), strength of victory, strength of schedule.
+- Whenever a club is eliminated, the remaining clubs restart from step 1.
+
+### Odds (data.js)
+- These come from a FanDuel snapshot taken Dec 2, 2026 (Ontario). They're **not live**, and the UI says so.
+- `SEEDM`: price for each team to finish as seed 1 to 7.
+- `DFIN`: division finish, 1st to 4th.
+- `MM`: make or miss the playoffs.
+- `WT`: regular-season win ladders.
+- Conference odds sit in league.js as `CONF`.
+- Liam added Carolina to win the NFC South at -550 by hand.
+
+### Bet analysis
+For every priced outcome your season produces (like "BUF #1 seed +X"):
+- **Breakers** are the games that would kill that outcome if flipped. For an uncalled game, either result counts.
+- **Score** = profit ÷ (1 + breakers).
+- **Tiers:**
+  - Core: plus money, 0 to 2 breakers.
+  - Swing: 3 to 6 breakers.
+  - Long shot: 7 or more breakers.
+  - Banker: minus money, 2 or fewer breakers.
+  - Thin: everything else.
+- The bet map plots each outcome by payout against breakers.
+
+### Bracket and pick codes
+- `S.br` is a 13-character string of 0s and 1s.
+  - A '1' means the lower seed wins. For the Super Bowl, a '1' means the NFC team wins.
+  - Order: AFC wild cards 2v7, 3v6, 4v5; the two divisional games (reseeded); conference final; the same for the NFC; then the Super Bowl at index 12.
+- A pick code is `PM1.` + 31 base64 characters (2 bits per game across 93 games) + `.` + 3 characters for the bracket. Codes must keep working: friends share them, and old codes have to decode.
+
+### Group storage (api/db.js and shim.js)
+- Docs:
+  - `seasons/<uid>`: `{nick, p, br, at, code?}`
+  - `league/results`: `{r}` holds real finals the commissioner logged. These lock games and drive scoring.
+  - `league/meta`: `{ownerId}`
+- Write rules:
+  - Anyone can write their own `seasons/<uid>`.
+  - Only the commissioner can write `league/*`, delete, or add seasons from codes. Code seasons use `seasons/c-<slug>`.
+- The shim keeps the exact `claude.use("db")` / `claude.use("user")` interface the app was first built on (doc/collection/onSnapshot/set/delete, plus id/isOwner/can). It polls every 12 seconds.
+- The user id is random per browser (`pm-uid`). With a valid key the commissioner becomes `owner` on every device.
+
+### Local state
+- localStorage `pm-plus` holds `{p, wk, conf, tier, hist (undo), br, nick, ltab}`.
+- `pm-intro` hides the intro card.
+
+## Page today, top to bottom
+
+1. **Field band** (dark green):
+   - title and the odds-snapshot notice
+   - presets: Blank / ESPN favorites / Liam's season / Undo
+   - section nav
+   - "How this works" intro card with three start buttons
+   - AFC/NFC toggle and the live seed list with prices
+2. **Pick games:**
+   - sticky week bar with progress per week
+   - mini field of 14 team chips
+   - preset helpers
+   - game cards: away / TIE / home, the FPI line, "Liam: X", and a group split bar
+   - yellow cards for games that decide a playoff spot
+   - a Next button that goes to the next week, then on to the bracket
+3. **Bracket:** tap-to-advance playoff tree seeded from your season, with conference and Super Bowl prices.
+4. **Bets:**
+   - summary tiles
+   - bet map
+   - tier filter
+   - ranked list showing each bet's breakers
+   - an explainer paragraph
+5. **The group** (green band):
+   - save your season
+   - pick code copy and load
+   - tabs: Leaderboard / Who's in / Champions / Compare / Boldest
+   - commissioner tools, only for the owner
+6. **Division standings.**
+7. **Fixed bottom bar:** "n/93 picked", a core/swing count, a "not saved" marker, and buttons that jump to Bets and Group.
+
+## Known UX problems
+
+These come from a first-time phone test.
+- The page is one very long scroll, about 6 screens of different jobs stacked together. A first-time user doesn't know where they are or what's left to do.
+- There's too much text: explainer paragraphs, meta lines on every card, a long bets explainer.
+- Betting terms like core, swing, breakers and bet map aren't self-explanatory to casual fans.
+- Random or chaotic seasons push odd long shots to the top of the bets list.
+- Compare on a phone means a long scroll through two 14-team lists.
+- The presets row, section nav and intro card all compete above the fold.
+- After saving, nothing clearly says "you're done, here's how you stack up."
+- Game cards carry many small elements: FPI line, Liam's pick, group bar, tie button, decider highlight.
+
+## Things that must not break
+
+- Engine correctness, and the seeds matching ESPN when Liam's picks are loaded.
+- Pick code format and decoding.
+- Storage doc paths and write rules. Existing saved seasons must still load.
+- The commissioner flow: `?key=` sets the key, which is stripped from the URL, and owner tools appear.
+- Logged finals lock those games for everyone, and the leaderboard scores them.
+- No horizontal scroll at 390 px. No console errors.
+- The 93-game set and the odds snapshot. Don't invent or refresh odds.
