@@ -34,6 +34,9 @@ build.py            puts src/ together into index.html
 index.html          BUILD OUTPUT. Never edit by hand. Run `python3 build.py`.
 api/db.js           Vercel function: group storage on Vercel Blob
 api/odds.js         Vercel function: live FanDuel odds from The Odds API, cached in Blob
+api/results.js      Vercel function: auto-logs real finals from ESPN into league/results
+api/_finals.js      pure helpers for results.js (ESPN mapping, manual-wins merge)
+vercel.json         daily cron that calls /api/results
 tools/dev.mjs       local server with in-memory storage (same rules as api/db.js)
 thumb.png           1200x630 link preview image
 ```
@@ -88,6 +91,12 @@ Environment variables:
   7. point differential, standing in for the coin flip
 - Wild-card tiebreaks: reduce to the best club per division first, then head-to-head sweep, conference record, common games (minimum 4), strength of victory, strength of schedule.
 - Whenever a club is eliminated, the remaining clubs restart from step 1.
+
+### Auto finals (api/results.js)
+- Pulls ESPN's free public scoreboard (`site.api.espn.com`, no key, no Odds API credits) for weeks 13 to 18 and adds completed games to `league/results` as the winner or `"T"`. Only ids in `future.json` count. ESPN abbreviations that differ go through `ALIAS` in `api/_finals.js`.
+- Triggers: the page calls `/api/results` on load and every 10 minutes while visible, and a daily Vercel cron (`vercel.json`) calls it too. It syncs with ESPN at most every 10 minutes (`pm-results/sync.json` holds `{at, applied}`).
+- Manual always wins: an id already in `r`, or one auto-applied before, is never written again. If Liam clears or changes a result in commissioner tools, it sticks.
+- Failures return `{ok:false}` with status 200 and change nothing. Clients get new finals through the normal 12 second poll.
 
 ### Odds (data.js)
 - These come from a FanDuel snapshot taken Dec 2, 2026 (Ontario). Don't invent or hand-edit them.

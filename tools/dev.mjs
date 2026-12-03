@@ -8,6 +8,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/p
 http.createServer((req, res) => {
   let body = ""; req.on("data", c => body += c); req.on("end", () => {
     const send = (code, o) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(o)); };
+    if (req.url.startsWith("/api/results")) return send(200, { ok: true, added: [] });
     if (req.url.startsWith("/api/odds")) return send(200, { live: false, reason: "dev" });
     if (req.url.startsWith("/api/db")) {
       if (req.method === "GET") return send(200, { docs: DOCS });
