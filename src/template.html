@@ -516,7 +516,7 @@ function applyLive(d){const F=d.futures||{};
   for(const c of ["AFC","NFC","SB"])if(F[c]&&Object.keys(F[c]).length)CONF[c]=F[c];
   for(const [k,px] of Object.entries(F))if(/^(AFC|NFC) /.test(k))for(const [t,o] of Object.entries(px)){DFIN[t]=DFIN[t]||[null,null,null,null];DFIN[t][0]=o}
   LIVE=d;const ago=Math.max(0,Math.round((Date.now()-d.at)/60000));
-  document.getElementById("oddsLine").textContent=`Live FanDuel odds, updated ${ago<60?ago+" min":Math.round(ago/60)+" hr"} ago.`}
+  document.getElementById("oddsLine").textContent=`Live FanDuel lines, ${ago<60?ago+" min":Math.round(ago/60)+" hr"} ago. Other odds Dec 2.`}
 function loadLive(){fetch("/api/odds").then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.live)return;applyLive(d);render()}).catch(()=>{})}
 function gamesView(){
   {const gs=FUT.filter(g=>g.w==S.wk&&!RESULTS[g.id]),any=gs.some(g=>S.p[g.id]),all=gs.every(g=>S.p[g.id]==g.fav);document.getElementById("wtools").innerHTML=`${all?"":`<button data-wkfill="fav">Pick favorites this week</button>`}${any?`<button data-wkfill="clear">Clear this week</button>`:""}`}

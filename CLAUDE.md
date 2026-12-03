@@ -91,7 +91,7 @@ Environment variables:
 
 ### Odds (data.js)
 - These come from a FanDuel snapshot taken Dec 2, 2026 (Ontario). Don't invent or hand-edit them.
-- **Live layer:** `/api/odds` pulls FanDuel (US) prices from The Odds API: Super Bowl, AFC/NFC and division winner futures, plus game moneylines and spreads. It caches in Blob at `pm-odds/live.json` and spreads the remaining monthly credits over the rest of the month (refresh at most hourly). On load the page fetches it and overwrites `CONF.AFC/NFC/SB` and `DFIN[t][0]`, shows "$10 pays" under each team on game cards, and the header says "Live FanDuel odds, updated X ago". If it fails, everything falls back to the snapshot silently. Seed, make/miss and win-total prices stay on the snapshot (The Odds API doesn't carry them).
+- **Live layer:** `/api/odds` pulls FanDuel (US) prices from The Odds API: Super Bowl, AFC/NFC and division winner futures, plus game moneylines and spreads. It caches in Blob at `pm-odds/live.json` and spreads the remaining monthly credits over the rest of the month (refresh at most hourly). On load the page fetches it and overwrites `CONF.AFC/NFC/SB` and `DFIN[t][0]`, shows "$10 pays" under each team on game cards, and the header says "Live FanDuel lines, X ago. Other odds Dec 2.". If it fails, everything falls back to the snapshot silently. As of Dec 3 The Odds API only offers the Super Bowl winner future for the NFL, so conference, division, seed, make/miss and win-total prices stay on the snapshot. The function picks up conference and division markets automatically if they appear. Each refresh costs 1 credit per outright market plus 2 for game lines.
 - `SEEDM`: price for each team to finish as seed 1 to 7.
 - `DFIN`: division finish, 1st to 4th.
 - `MM`: make or miss the playoffs.
