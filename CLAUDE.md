@@ -91,7 +91,7 @@ Environment variables:
 
 ### Odds (data.js)
 - These come from a FanDuel snapshot taken Dec 2, 2026 (Ontario). Don't invent or hand-edit them.
-- **Live layer:** `/api/odds` pulls FanDuel (US) prices from The Odds API: Super Bowl, AFC/NFC and division winner futures, plus game moneylines and spreads. It caches in Blob at `pm-odds/live.json` and spreads the remaining monthly credits over the rest of the month (refresh at most hourly). On load the page fetches it and overwrites `CONF.AFC/NFC/SB` and `DFIN[t][0]`, shows "$10 pays" under each team on game cards, and the header says "Live FanDuel lines, X ago. Other odds Dec 2.". If it fails, everything falls back to the snapshot silently. As of Dec 3 The Odds API only offers the Super Bowl winner future for the NFL, so conference, division, seed, make/miss and win-total prices stay on the snapshot. The function picks up conference and division markets automatically if they appear. Each refresh costs 1 credit per outright market plus 2 for game lines.
+- **Live layer:** `/api/odds` pulls FanDuel (US) prices from The Odds API: Super Bowl, AFC/NFC and division winner futures, plus game moneylines and spreads. It caches in Blob at `pm-odds/live.json` and spreads the remaining monthly credits over the rest of the month (refresh at most hourly). On load the page fetches it and overwrites `CONF.AFC/NFC/SB` and `DFIN[t][0]`, shows the moneyline under each team on game cards, and the header says "Live FanDuel lines, X ago. Other odds Dec 2.". If it fails, everything falls back to the snapshot silently. As of Dec 3 The Odds API only offers the Super Bowl winner future for the NFL, so conference, division, seed, make/miss and win-total prices stay on the snapshot. The function picks up conference and division markets automatically if they appear. Each refresh costs 1 credit per outright market plus 2 for game lines.
 - `SEEDM`: price for each team to finish as seed 1 to 7.
 - `DFIN`: division finish, 1st to 4th.
 - `MM`: make or miss the playoffs.
@@ -146,7 +146,7 @@ Four steps, one job per screen. The URL hash tracks the step (`#picks`, `#bracke
   - game cards: away / tie / home, records, a FAVORED tag on the FPI favorite, a yellow "⚡ If the X win: ..." line on games that decide a spot, and an agree line after you pick (names friends when 3 or fewer have picked, otherwise "k of n friends agree"). Finals collapse to one row.
   - toasts with Undo say what changed in the field.
 - **2 Bracket:** your Super Bowl champ banner with conference prices, AFC/NFC toggle, tap-to-advance rounds, then the Super Bowl.
-- **3 Bets:** "Your season says bet these". Best bets (Core) listed first, one per team and at most 5; the rest sit in a collapsed "More best bets"; Needs some luck (Swing), Long shots, and Safe but small (Banker) are collapsed. Each bet leads with what $10 pays (American odds in small print) and "n games can sink it" with those games. The chart is behind "Show chart" (open by default on desktop). "How we pick these" explains the math in two lines.
+- **3 Bets:** "Your season says bet these". Best bets (Core) listed first, one per team and at most 5; the rest sit in a collapsed "More best bets"; Needs some luck (Swing), Long shots, and Safe but small (Banker) are collapsed. Each bet leads with its American odds and "n games can sink it" with those games. The chart is behind "Show chart" (open by default on desktop). "How we pick these" explains the math in two lines.
 - **4 Group:**
   - commissioner tools card at the top, owner only, collapsed (log finals, add a friend by code, remove seasons).
   - Save card, which becomes the "You're on the board" card after saving: rank once finals exist, your champ, the friend most like you, teams only you have in (or your boldest call), Compare and Share buttons.
@@ -156,7 +156,7 @@ Four steps, one job per screen. The URL hash tracks the step (`#picks`, `#bracke
 
 ## UX notes
 
-Odds are shown as "$10 pays $X" everywhere a casual fan reads them (field sheet, bracket, bets). Raw American odds only appear in small print on bets.
+Odds are shown as American odds (+450, -140) everywhere: game cards, field sheet, bracket, bets. Liam asked for this over "$10 pays $X". The Bets summary line still totals what $10 on each best bet returns.
 
 
 The Dec 2026 redesign answered a first-time phone test: one long scroll, too much text, betting jargon, long shots topping the bets list, a long Compare, and no "done" moment after saving. Keep new work inside that shape: one job per step, one primary button, plain fan words.

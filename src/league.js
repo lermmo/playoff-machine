@@ -18,16 +18,16 @@ const brDone=()=>S.brt.split("").filter(x=>x=="1").length;
 function bracket(){
   const B=bracketFor(R,S.br);
   const mu=(m,odds)=>{if(!brReady(m.i))return `<div class="mu wait">${m.rd=="Super Bowl"?"Finish both conference titles first":m.rd=="Conference"?"Pick the divisional round first":"Pick all three wild card games first"}</div>`;
-    const d=isDec(m.i);const btn=(t,side)=>{const sd=m.c=="SB"?(t==m.a?"AFC":"NFC"):R.seeds[m.c].indexOf(t)+1;const o=odds&&CONF[m.c]&&CONF[m.c][t]!=null?`<span class="o">${money(10*dec(CONF[m.c][t]))}</span>`:"";
+    const d=isDec(m.i);const btn=(t,side)=>{const sd=m.c=="SB"?(t==m.a?"AFC":"NFC"):R.seeds[m.c].indexOf(t)+1;const o=odds&&CONF[m.c]&&CONF[m.c][t]!=null?`<span class="o">${fo(CONF[m.c][t])}</span>`:"";
       return `<button class="${!d?"u":m.w==t?"w":"l"}" data-br="${m.i}" data-side="${side}" aria-pressed="${d&&m.w==t}"><span class="sd">${sd}</span>${chip(t)}<span class="nmx">${nm(t)}</span>${o}</button>`};
     return `<div class="mu">${btn(m.a,"0")}${btn(m.b,"1")}</div>`};
   const c=S.bconf,ms=B.M.filter(m=>m.c==c);
   document.querySelectorAll("[data-bconf]").forEach(b=>{const o=b.dataset.bconf=="AFC"?5:11;b.setAttribute("aria-pressed",b.dataset.bconf==c);b.innerHTML=b.dataset.bconf+(isDec(o)?" ✓":"")});
-  document.getElementById("brConf").innerHTML=`<h4>Wild card <small>${nm(R.seeds[c][0])} rest this week</small></h4>${ms.filter(m=>m.rd=="Wild card").map(m=>mu(m)).join("")}<h4>Divisional</h4>${ms.filter(m=>m.rd=="Divisional").map(m=>mu(m)).join("")}<h4>${c} title <small>what $10 pays to win it</small></h4>${mu(ms.find(m=>m.rd=="Conference"),true)}`;
+  document.getElementById("brConf").innerHTML=`<h4>Wild card <small>${nm(R.seeds[c][0])} rest this week</small></h4>${ms.filter(m=>m.rd=="Wild card").map(m=>mu(m)).join("")}<h4>Divisional</h4>${ms.filter(m=>m.rd=="Divisional").map(m=>mu(m)).join("")}<h4>${c} title <small>odds to win it</small></h4>${mu(ms.find(m=>m.rd=="Conference"),true)}`;
   document.getElementById("brSB").innerHTML=`<h4>Super Bowl</h4>${mu(B.M[12])}`;
   const k=brDone(),ch=document.getElementById("champ");
   if(isDec(12)){const lose=B.sb==B.champs.AFC?B.champs.NFC:B.champs.AFC;
-    const px=c=>{const w=B.champs[c],o=CONF[c][w];return `${c}: <b>${nm(w)}</b> ${o!=null?`<span>$10 pays ${money(10*dec(o))}</span>`:`<span>(no price)</span>`}`};
+    const px=c=>{const w=B.champs[c],o=CONF[c][w];return `${c}: <b>${nm(w)}</b> ${o!=null?`<span>${fo(o)}</span>`:`<span>(no price)</span>`}`};
     ch.innerHTML=`<span class="k">Your Super Bowl champ</span><div class="cw">${chip(B.sb)}<b>${nm(B.sb)}</b></div><p>over the ${nm(lose)}</p><p class="cpx">${px("AFC")}<br>${px("NFC")}</p>`}
   else ch.innerHTML=`<span class="k">Your Super Bowl champ</span><div class="cw"><b>?</b></div><p>${k?`${k} of 13 games picked. Keep going.`:"Tap who wins each game, starting with the wild card round."}</p><div class="dots">${S.brt.split("").map(x=>`<i class="${x=="1"?"on":""}"></i>`).join("")}</div>`;
   return B}

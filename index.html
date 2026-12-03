@@ -400,7 +400,7 @@ details.codes p{font-size:14px;color:var(--mute);margin-top:6px}
     <div class="shd"><h2 id="sheetT">Your playoff field</h2><button class="x" id="sheetX" aria-label="Close">×</button></div>
     <div class="ctog" role="group" aria-label="Conference"><button data-conf="AFC">AFC</button><button data-conf="NFC">NFC</button></div>
     <div class="confs"><div class="conf" id="cAFC"><div class="board" id="bAFC"></div><p class="wcl" id="wAFC"></p></div><div class="conf" id="cNFC"><div class="board" id="bNFC"></div><p class="wcl" id="wNFC"></p></div></div>
-    <p class="skey">Arrows compare with the field if the season ended today. Dollar amounts are what $10 pays at FanDuel if that team lands there.</p>
+    <p class="skey">Arrows compare with the field if the season ended today. Odds are FanDuel prices for that team landing there.</p>
   </div>
   <div class="sheetpaper"><div class="wrap">
     <h3>Divisions</h3>
@@ -619,7 +619,7 @@ function field(){
       const note=R.notes[t+(i<4?"_seed":"_wc")]||(i<4?R.notes[t]:null);
       let sub=`${rec(s)} · ${N.DIV[t].slice(4)}${i<4?" champ":""}`;if(note&&note.over.length)sub=`${rec(s)} · over ${note.over.join(", ")} on ${note.why}`;
       const px=i<7?(SEEDM[t]&&SEEDM[t][i]):(MM[t]&&MM[t][1]);
-      el.innerHTML=`<span class="sd">${i<7?i+1:""}</span>${chip(t)}<span class="nm">${nm(t)}<small>${sub}</small></span>${mv}<span class="px">${px!=null?money(10*dec(px)):"-"}<small>${px!=null?(i<7?"on $10":"on $10 to miss"):"no price"}</small></span>`});
+      el.innerHTML=`<span class="sd">${i<7?i+1:""}</span>${chip(t)}<span class="nm">${nm(t)}<small>${sub}</small></span>${mv}<span class="px">${px!=null?fo(px):"-"}<small>${px!=null?(i<7?"":"to miss"):"no price"}</small></span>`});
     const s=n=>nm(R.seeds[c][n-1]);
     document.getElementById("w"+c).innerHTML=`Wild card: <b>${s(7)} at ${s(2)}</b> · <b>${s(6)} at ${s(3)}</b> · <b>${s(5)} at ${s(4)}</b> · ${s(1)} rest`}
   document.querySelectorAll("[data-conf]").forEach(b=>b.setAttribute("aria-pressed",S.conf==b.dataset.conf));
@@ -642,7 +642,7 @@ function mini(changed){document.getElementById("mini").innerHTML=miniHTML(R,chan
 function weeks(){const el=document.getElementById("weeks");el.innerHTML=[13,14,15,16,17,18].map(w=>{const gs=FUT.filter(g=>g.w==w),n=gs.filter(g=>S.p[g.id]||RESULTS[g.id]).length;return `<button class="wk${n==gs.length?" done":""}" data-wk="${w}" aria-pressed="${S.wk==w}">Wk ${w}<small>${n==gs.length?"✓ done":n+"/"+gs.length}</small></button>`}).join("");
   const a=el.querySelector("[aria-pressed=true]");if(a){const l=a.offsetLeft-el.offsetLeft,r=l+a.offsetWidth;if(l<el.scrollLeft)el.scrollLeft=l-4;else if(r>el.scrollLeft+el.clientWidth)el.scrollLeft=r-el.clientWidth+4}}
 let LIVE=null;
-function mlTxt(g,cls){const L=LIVE&&LIVE.games&&LIVE.games[g.a+"-"+g.h];const o=L&&L.ml[cls=="a"?0:1];return o!=null?`<small class="ml">$10 pays ${money(10*dec(o))}</small>`:""}
+function mlTxt(g,cls){const L=LIVE&&LIVE.games&&LIVE.games[g.a+"-"+g.h];const o=L&&L.ml[cls=="a"?0:1];return o!=null?`<small class="ml">${fo(o)}</small>`:""}
 function applyLive(d){const F=d.futures||{};
   for(const c of ["AFC","NFC","SB"])if(F[c]&&Object.keys(F[c]).length)CONF[c]=F[c];
   for(const [k,px] of Object.entries(F))if(/^(AFC|NFC) /.test(k))for(const [t,o] of Object.entries(px)){DFIN[t]=DFIN[t]||[null,null,null,null];DFIN[t][0]=o}
@@ -662,7 +662,7 @@ function incoming(){const h=INCOMING?`<div class="incoming"><b>${INCOMING.from?e
 // ---------- bets ----------
 const TIERNAME={Core:"Best bet",Swing:"Needs some luck","Long shot":"Long shot",Banker:"Safe but small",Thin:"Thin"};
 const hingeTxt=o=>o.br.length?o.br.slice(0,3).map(id=>`<button data-jump="${id}" aria-label="Go to ${GI[id].lab}">${GI[id].lab}</button>`).join("")+(o.br.length>3?`<span>+${o.br.length-3} more</span>`:""):"";
-function betRow(o){return `<div class="bt" data-k="${o.k}">${chip(o.t)}<div class="bl"><b>${nm(o.t)}: ${o.lab}</b><small>${o.br.length?`${o.br.length} game${o.br.length>1?"s":""} can sink it`:"No single game can sink it"}</small>${o.br.length?`<div class="hinge">${hingeTxt(o)}</div>`:""}</div><div class="bo">${money(10*dec(o.o))}<small>on $10 · ${fo(o.o)}</small></div></div>`}
+function betRow(o){return `<div class="bt" data-k="${o.k}">${chip(o.t)}<div class="bl"><b>${nm(o.t)}: ${o.lab}</b><small>${o.br.length?`${o.br.length} game${o.br.length>1?"s":""} can sink it`:"No single game can sink it"}</small>${o.br.length?`<div class="hinge">${hingeTxt(o)}</div>`:""}</div><div class="bo">${fo(o.o)}</div></div>`}
 const byScore=(a,b)=>b.score-a.score||a.br.length-b.br.length;
 function tierList(t){const l=OUT.filter(o=>o.tier==t);return t=="Banker"?l.sort((a,b)=>b.o-a.o||a.br.length-b.br.length):l.sort(byScore)}
 function bestSplit(){const seen={},core=[],more=[];tierList("Core").forEach(o=>{if(core.length<5&&!seen[o.t]){seen[o.t]=1;core.push(o)}else more.push(o)});return {core,more}}
@@ -671,7 +671,7 @@ function bets(){
   const ret=core.reduce((s,o)=>s+10*dec(o.o),0);
   document.getElementById("betsEmpty").hidden=!!n;document.getElementById("betsBody").hidden=!n;
   document.getElementById("bsum").innerHTML=!n?`Pick some games first. Your bets show up here.`:`${core.length==1?`<b>1 best bet.</b> $10 on it pays ${money(ret)} if it hits.`:core.length?`<b>${core.length} best bets.</b> $10 on each is ${money(10*core.length)}. If all ${core.length} hit, you get back ${money(ret)}.`:`<b>No best bets yet.</b> Check the riskier ones below.`}${n<FUT.length?`<small>Based on ${n} of ${FUT.length} games. Pick the rest for the full list.</small>`:""}`;
-  {const B=bracketFor(R,S.br),rows=[];for(const [c,i] of [["AFC",5],["NFC",11]])if(isDec(i)){const t=B.champs[c],o=CONF[c][t];rows.push(`<div class="bt">${chip(t)}<div class="bl"><b>${nm(t)} win the ${c}</b><small>Your bracket pick</small></div><div class="bo">${o!=null?`${money(10*dec(o))}<small>on $10 · ${fo(o)}</small>`:`<small style="color:var(--mute)">No price in the snapshot</small>`}</div></div>`)}
+  {const B=bracketFor(R,S.br),rows=[];for(const [c,i] of [["AFC",5],["NFC",11]])if(isDec(i)){const t=B.champs[c],o=CONF[c][t];rows.push(`<div class="bt">${chip(t)}<div class="bl"><b>${nm(t)} win the ${c}</b><small>Your bracket pick</small></div><div class="bo">${o!=null?`${fo(o)}`:`<small style="color:var(--mute)">No price in the snapshot</small>`}</div></div>`)}
     document.getElementById("bbr").innerHTML=rows.length?`<h4>From your bracket</h4>${rows.join("")}`:`<p class="empty"><button class="lnkb inl" data-step="bracket">Play out your bracket</button> to add conference title bets.</p>`}
   document.getElementById("bcore").innerHTML=core.map(betRow).join("");document.getElementById("dMore").hidden=!more.length;document.getElementById("nMore").textContent=more.length;document.getElementById("bmore").innerHTML=more.map(betRow).join("");
   for(const [id,l] of [["Swing",sw],["Long",ls],["Bank",bk]]){document.getElementById("n"+id).textContent=l.length;document.getElementById("b"+id.toLowerCase()).innerHTML=l.length?l.map(betRow).join(""):`<p class="empty">None in your season.</p>`}
@@ -799,16 +799,16 @@ const brDone=()=>S.brt.split("").filter(x=>x=="1").length;
 function bracket(){
   const B=bracketFor(R,S.br);
   const mu=(m,odds)=>{if(!brReady(m.i))return `<div class="mu wait">${m.rd=="Super Bowl"?"Finish both conference titles first":m.rd=="Conference"?"Pick the divisional round first":"Pick all three wild card games first"}</div>`;
-    const d=isDec(m.i);const btn=(t,side)=>{const sd=m.c=="SB"?(t==m.a?"AFC":"NFC"):R.seeds[m.c].indexOf(t)+1;const o=odds&&CONF[m.c]&&CONF[m.c][t]!=null?`<span class="o">${money(10*dec(CONF[m.c][t]))}</span>`:"";
+    const d=isDec(m.i);const btn=(t,side)=>{const sd=m.c=="SB"?(t==m.a?"AFC":"NFC"):R.seeds[m.c].indexOf(t)+1;const o=odds&&CONF[m.c]&&CONF[m.c][t]!=null?`<span class="o">${fo(CONF[m.c][t])}</span>`:"";
       return `<button class="${!d?"u":m.w==t?"w":"l"}" data-br="${m.i}" data-side="${side}" aria-pressed="${d&&m.w==t}"><span class="sd">${sd}</span>${chip(t)}<span class="nmx">${nm(t)}</span>${o}</button>`};
     return `<div class="mu">${btn(m.a,"0")}${btn(m.b,"1")}</div>`};
   const c=S.bconf,ms=B.M.filter(m=>m.c==c);
   document.querySelectorAll("[data-bconf]").forEach(b=>{const o=b.dataset.bconf=="AFC"?5:11;b.setAttribute("aria-pressed",b.dataset.bconf==c);b.innerHTML=b.dataset.bconf+(isDec(o)?" ✓":"")});
-  document.getElementById("brConf").innerHTML=`<h4>Wild card <small>${nm(R.seeds[c][0])} rest this week</small></h4>${ms.filter(m=>m.rd=="Wild card").map(m=>mu(m)).join("")}<h4>Divisional</h4>${ms.filter(m=>m.rd=="Divisional").map(m=>mu(m)).join("")}<h4>${c} title <small>what $10 pays to win it</small></h4>${mu(ms.find(m=>m.rd=="Conference"),true)}`;
+  document.getElementById("brConf").innerHTML=`<h4>Wild card <small>${nm(R.seeds[c][0])} rest this week</small></h4>${ms.filter(m=>m.rd=="Wild card").map(m=>mu(m)).join("")}<h4>Divisional</h4>${ms.filter(m=>m.rd=="Divisional").map(m=>mu(m)).join("")}<h4>${c} title <small>odds to win it</small></h4>${mu(ms.find(m=>m.rd=="Conference"),true)}`;
   document.getElementById("brSB").innerHTML=`<h4>Super Bowl</h4>${mu(B.M[12])}`;
   const k=brDone(),ch=document.getElementById("champ");
   if(isDec(12)){const lose=B.sb==B.champs.AFC?B.champs.NFC:B.champs.AFC;
-    const px=c=>{const w=B.champs[c],o=CONF[c][w];return `${c}: <b>${nm(w)}</b> ${o!=null?`<span>$10 pays ${money(10*dec(o))}</span>`:`<span>(no price)</span>`}`};
+    const px=c=>{const w=B.champs[c],o=CONF[c][w];return `${c}: <b>${nm(w)}</b> ${o!=null?`<span>${fo(o)}</span>`:`<span>(no price)</span>`}`};
     ch.innerHTML=`<span class="k">Your Super Bowl champ</span><div class="cw">${chip(B.sb)}<b>${nm(B.sb)}</b></div><p>over the ${nm(lose)}</p><p class="cpx">${px("AFC")}<br>${px("NFC")}</p>`}
   else ch.innerHTML=`<span class="k">Your Super Bowl champ</span><div class="cw"><b>?</b></div><p>${k?`${k} of 13 games picked. Keep going.`:"Tap who wins each game, starting with the wild card round."}</p><div class="dots">${S.brt.split("").map(x=>`<i class="${x=="1"?"on":""}"></i>`).join("")}</div>`;
   return B}
