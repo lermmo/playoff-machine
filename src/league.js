@@ -11,19 +11,33 @@ function bracketFor(R,bits){
     champs[c]=play(d1,d2,"Conference")}
   const sb=bits[12]=="1"?champs.NFC:champs.AFC;M.push({c:"SB",rd:"Super Bowl",a:champs.AFC,b:champs.NFC,w:sb,i:12});
   return {M,champs,sb}}
+const isDec=i=>S.brt[i]=="1";
+function brReady(i){if(i==12)return isDec(5)&&isDec(11);const b=i<6?0:6,k=i-b;if(k<3)return true;if(k<5)return isDec(b)&&isDec(b+1)&&isDec(b+2);return isDec(b+3)&&isDec(b+4)}
+function brDownstream(i){if(i==12)return [];const b=i<6?0:6,k=i-b;return k<3?[b+3,b+4,b+5,12]:k<5?[b+5,12]:[12]}
+const brDone=()=>S.brt.split("").filter(x=>x=="1").length;
 function bracket(){
   const B=bracketFor(R,S.br);
-  const mu=(m,odds)=>{const btn=(t,side)=>{const sd=m.c=="SB"?(t==m.a?"AFC":"NFC"):R.seeds[m.c].indexOf(t)+1;const o=odds&&CONF[m.c]&&CONF[m.c][t]!=null?`<span class="o">${fo(CONF[m.c][t])}</span>`:"";
-      return `<button class="${m.w==t?"w":"l"}" data-br="${m.i}" data-side="${side}" aria-pressed="${m.w==t}"><span class="sd">${sd}</span>${chip(t)}<span class="nmx">${nm(t)}</span>${o}</button>`};
+  const mu=(m,odds)=>{if(!brReady(m.i))return `<div class="mu wait">${m.rd=="Super Bowl"?"Finish both conference titles first":m.rd=="Conference"?"Pick the divisional round first":"Pick all three wild card games first"}</div>`;
+    const d=isDec(m.i);const btn=(t,side)=>{const sd=m.c=="SB"?(t==m.a?"AFC":"NFC"):R.seeds[m.c].indexOf(t)+1;const o=odds&&CONF[m.c]&&CONF[m.c][t]!=null?`<span class="o">${fo(CONF[m.c][t])}</span>`:"";
+      return `<button class="${!d?"u":m.w==t?"w":"l"}" data-br="${m.i}" data-side="${side}" aria-pressed="${d&&m.w==t}"><span class="sd">${sd}</span>${chip(t)}<span class="nmx">${nm(t)}</span>${o}</button>`};
     return `<div class="mu">${btn(m.a,"0")}${btn(m.b,"1")}</div>`};
   const c=S.bconf,ms=B.M.filter(m=>m.c==c);
-  document.querySelectorAll("[data-bconf]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.bconf==c));
-  document.getElementById("brConf").innerHTML=`<h4>Wild card <small>${nm(R.seeds[c][0])} rest</small></h4>${ms.filter(m=>m.rd=="Wild card").map(m=>mu(m)).join("")}<h4>Divisional</h4>${ms.filter(m=>m.rd=="Divisional").map(m=>mu(m)).join("")}<h4>${c} title <small>FanDuel price</small></h4>${mu(ms.find(m=>m.rd=="Conference"),true)}`;
+  document.querySelectorAll("[data-bconf]").forEach(b=>{const o=b.dataset.bconf=="AFC"?5:11;b.setAttribute("aria-pressed",b.dataset.bconf==c);b.innerHTML=b.dataset.bconf+(isDec(o)?" ✓":"")});
+  document.getElementById("brConf").innerHTML=`<h4>Wild card <small>${nm(R.seeds[c][0])} rest this week</small></h4>${ms.filter(m=>m.rd=="Wild card").map(m=>mu(m)).join("")}<h4>Divisional</h4>${ms.filter(m=>m.rd=="Divisional").map(m=>mu(m)).join("")}<h4>${c} title <small>with FanDuel prices</small></h4>${mu(ms.find(m=>m.rd=="Conference"),true)}`;
   document.getElementById("brSB").innerHTML=`<h4>Super Bowl</h4>${mu(B.M[12])}`;
-  const px=c=>{const w=B.champs[c],o=CONF[c][w];return `${c}: <b>${nm(w)}</b> ${o!=null?`${fo(o)} <span>($10 pays ${money(10*dec(o))})</span>`:`<span>(no price)</span>`}`};
-  const lose=B.sb==B.champs.AFC?B.champs.NFC:B.champs.AFC;
-  document.getElementById("champ").innerHTML=`<span class="k">Your Super Bowl champ</span><div class="cw">${chip(B.sb)}<b>${nm(B.sb)}</b></div><p>over the ${nm(lose)}</p><p class="cpx">${px("AFC")}<br>${px("NFC")}</p>`;
+  const k=brDone(),ch=document.getElementById("champ");
+  if(isDec(12)){const lose=B.sb==B.champs.AFC?B.champs.NFC:B.champs.AFC;
+    const px=c=>{const w=B.champs[c],o=CONF[c][w];return `${c}: <b>${nm(w)}</b> ${o!=null?`${fo(o)} <span>($10 pays ${money(10*dec(o))})</span>`:`<span>(no price)</span>`}`};
+    ch.innerHTML=`<span class="k">Your Super Bowl champ</span><div class="cw">${chip(B.sb)}<b>${nm(B.sb)}</b></div><p>over the ${nm(lose)}</p><p class="cpx">${px("AFC")}<br>${px("NFC")}</p>`}
+  else ch.innerHTML=`<span class="k">Your Super Bowl champ</span><div class="cw"><b>?</b></div><p>${k?`${k} of 13 games picked. Keep going.`:"Tap who wins each game, starting with the wild card round."}</p><div class="dots">${S.brt.split("").map(x=>`<i class="${x=="1"?"on":""}"></i>`).join("")}</div>`;
   return B}
+function brTap(i,side){const arr=S.br.split(""),t=S.brt.split("");const changed=t[i]=="1"&&arr[i]!=side;arr[i]=side;t[i]="1";
+  if(changed)for(const j of brDownstream(i)){t[j]="0";arr[j]="0"}
+  S.br=arr.join("");S.brt=t.join("");bracket();bets();leagueRender();chrome();save();
+  const B=bracketFor(R,S.br),o=S.bconf=="AFC"?5:11,other=S.bconf=="AFC"?"NFC":"AFC",oo=other=="AFC"?5:11;
+  if(i==o&&!isDec(oo)){toast(`${nm(B.champs[S.bconf])} win the ${S.bconf}. Now the ${other}.`,false);setTimeout(()=>{S.bconf=other;bracket();save();document.getElementById("champ").scrollIntoView({behavior:"smooth"})},700)}
+  else if(i==o&&isDec(oo)&&!isDec(12)){setTimeout(()=>document.getElementById("brSB").scrollIntoView({behavior:"smooth",block:"center"}),150)}
+  else if(i==12){toast(`${nm(B.sb)} win it all. Next, see your bets.`,false);document.getElementById("champ").scrollIntoView({behavior:"smooth"})}}
 // ---------- pick codes ----------
 const B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 function encode(p,br){const v=FUT.map(g=>{const x=p[g.id];return !x?0:x==g.a?1:x==g.h?2:3});let out="";for(let i=0;i<v.length;i+=3)out+=B64[(v[i]||0)*16+(v[i+1]||0)*4+(v[i+2]||0)];
@@ -42,11 +56,11 @@ function mySeason(){return ME.id?SEASONS.find(s=>s.id==ME.id):null}
 function stand(p){const key=JSON.stringify(p)+"|"+JSON.stringify(RESULTS);if(CACHE.has(key))return CACHE.get(key);const r=N.standings(games(p));if(CACHE.size>200)CACHE.clear();CACHE.set(key,r);return r}
 const fieldOf=R2=>new Set([...R2.seeds.AFC,...R2.seeds.NFC]);
 function agreeLine(g,pick){if(!pick||!SEASONS.length)return "";const o=SEASONS.filter(s=>s.id!=ME.id&&s.p[g.id]);if(!o.length)return "";const k=o.filter(s=>s.p[g.id]==pick).length;
-  return `<p class="agree">${k} of ${o.length} friend${o.length==1?"":"s"} agree${k==1?"s":""}</p>`}
+  const n=o.length,t=k==n?(n==1?"Your friend agrees":`All ${n} friends agree`):k==0?(n==1?"Your friend picked the other side":`None of ${n} friends agree`):`${k} of ${n} friends agree`;return `<p class="agree">${t}</p>`}
 function bookIn(t){const m=MM[t];if(m&&m[0]!=null&&m[1]!=null){const a=imp(m[0]),b=imp(m[1]);return a/(a+b)}if(m&&m[0]!=null)return imp(m[0])/1.045;return LOCK.has(t)?.999:.002}
 function boldness(R){let lg=0;const inP=fieldOf(R);for(const t of N.ALL){const q=Math.min(.999,Math.max(.001,bookIn(t)));lg+=-Math.log10(inP.has(t)?q:1-q)}return lg}
 function oneIn(lg){const x=Math.pow(10,lg);return x<1.05?"near certain":x<1000?`1 in ${Math.round(x)}`:x<1e6?`1 in ${(x/1e3).toFixed(x<1e4?1:0)}K`:x<1e9?`1 in ${(x/1e6).toFixed(1)}M`:`1 in ${(x/1e9).toFixed(1)}B`}
-function style(lg){return lg<2.8?["Chalk","s-chalk"]:lg<4.5?["Bold","s-bold"]:["Wild","s-wild"]}
+function style(lg){return lg<2.8?["Mild","s-chalk"]:lg<4.5?["Spicy","s-bold"]:["Wild","s-wild"]}
 function upsets(p){return FUT.filter(g=>g.pa!=null&&p[g.id]&&p[g.id]!="T"&&p[g.id]!=g.fav).length}
 function entries(){return SEASONS.map(s=>({...s,label:s.nick+(s.id==META.ownerId&&!/liam/i.test(s.nick)?" (Liam)":"")+(s.id==ME.id?" (you)":"")}))}
 function finalsRank(){const finals=FUT.filter(g=>RESULTS[g.id]);if(!finals.length)return null;
@@ -72,9 +86,10 @@ function setMsg(k,txt,cls){LMSG[k]={txt,cls};leagueRender()}
 async function saveMine(){
   const el=document.getElementById("nick");const nick=((el?el.value:S.nick)||"").trim().slice(0,24);
   if(!nick){setMsg("join","Add your name first.","bad");const n=document.getElementById("nick");if(n)n.focus();return}
+  if(!called()){setMsg("join","Make some picks first.","bad");return}
   S.nick=nick;save();if(!DB||!ME.id){setMsg("join","Can't reach the group right now. Copy your pick code below and send it to Liam.","bad");return}
   setMsg("join","Saving…","");
-  try{await DB.doc("seasons/"+ME.id).set({nick,p:{...S.p},br:S.br,at:Date.now()});RENAME=false;LMSG.join=null;leagueRender();toast("Saved. You're on the board.");document.getElementById("join").scrollIntoView({block:"nearest",behavior:"smooth"})}
+  try{await DB.doc("seasons/"+ME.id).set({nick,p:{...S.p},br:S.br,at:Date.now()});RENAME=false;LMSG.join=null;leagueRender();toast("Saved. You're on the board.",false);document.getElementById("join").scrollIntoView({block:"nearest",behavior:"smooth"})}
   catch(e){if(e&&e.code=="invalid_argument"){ME.canWrite=false;setMsg("join","That save didn't go through. Copy your pick code below and send it to Liam.","bad")}else if(e&&e.code=="quota_exceeded")setMsg("join","The group's storage is full. Tell Liam.","bad");else setMsg("join","Couldn't save. Try again in a moment.","bad")}}
 async function addByCode(){const nick=(document.getElementById("cnick").value||"").trim().slice(0,24),dec=decode(document.getElementById("ccode").value);
   if(!nick){setMsg("add","Add the friend's name.","bad");return}if(!dec){setMsg("add","That code doesn't look right. It starts with PM1.","bad");return}
@@ -94,10 +109,10 @@ function leagueClick(b){const d=b.dataset;
   if(b.id=="share"){shareMine();return true}
   if(b.id=="allsplit"){ALLSPLIT=true;leagueRender();return true}
   if(b.id=="copycode"){const c=encode(S.p,S.br);try{navigator.clipboard.writeText(c).then(()=>setMsg("code","Copied.","good"),()=>setMsg("code","Copy is blocked here. Press and hold the code to copy it.","bad"))}catch(e){setMsg("code","Copy is blocked here. Press and hold the code to copy it.","bad")}return true}
-  if(b.id=="loadcode"){const dcd=decode(document.getElementById("lcode").value);if(!dcd){setMsg("code","That code doesn't look right. It starts with PM1.","bad");return true}push();S.p=dcd.p;S.br=dcd.br;document.getElementById("lcode").value="";render();toast("Loaded into your picks.");setMsg("code","Loaded. Undo brings yours back.","good");return true}
+  if(b.id=="loadcode"){const dcd=decode(document.getElementById("lcode").value);if(!dcd){setMsg("code","That code doesn't look right. It starts with PM1.","bad");return true}push();S.p=dcd.p;S.br=dcd.br;S.brt="1111111111111";document.getElementById("lcode").value="";render();toast("Loaded into your picks.");setMsg("code","Loaded. Undo brings yours back.","good");return true}
   if(b.id=="addcode"){addByCode();return true}
   if(d.cmpwith){S.ltab="cmp";CMPA="me";CMPB=d.cmpwith;ALLSPLIT=false;save();leagueRender();document.getElementById("ltabs").scrollIntoView({block:"start",behavior:"smooth"});return true}
-  if(d.loadseason){const s=SEASONS.find(x=>x.id==d.loadseason);if(s){push();S.p={...s.p};S.br=s.br;render();toast(`Loaded ${esc(s.nick)}'s season.`)}return true}
+  if(d.loadseason){const s=SEASONS.find(x=>x.id==d.loadseason);if(s){push();S.p={...s.p};S.br=s.br;S.brt="1111111111111";render();toast(`Loaded ${esc(s.nick)}'s season.`)}return true}
   if(d.rm){if(RMV!==d.rm){RMV=d.rm;leagueRender();return true}DB.doc("seasons/"+d.rm).delete().catch(()=>{});RMV=null;return true}
   if(d.cwk){CWK=+d.cwk;leagueRender();return true}
   if(d.res!=null){setResult(d.res,d.v);return true}
@@ -131,9 +146,9 @@ function leagueDraw(){const st=document.getElementById("lstat");
     const lose=myB.sb==myB.champs.AFC?myB.champs.NFC:myB.champs.AFC;
     J.className="lcard done";
     J.innerHTML=`<p class="dk">✓ You're on the board</p><h3>${esc(mine.nick)}</h3><p>${rank}</p>
-    <div class="dgrid"><div><span>Your champ</span><b>${chip(myB.sb)} ${nm(myB.sb)}</b><small>over the ${nm(lose)}</small></div>
+    <div class="dgrid"><div><span>Your champ</span>${isDec(12)?`<b>${chip(myB.sb)} ${nm(myB.sb)}</b><small>over the ${nm(lose)}</small>`:`<b>Not picked</b><small><button class="lnkb inl" data-step="bracket">Play the bracket</button></small>`}</div>
     <div><span>Most like you</span>${like?`<b>${esc(like.s.nick)}</b><small>${like.k} of ${FUT.length} picks the same</small>`:`<b>No one yet</b><small>Send the link to the group</small>`}</div>
-    <div class="wide">${only.length?`<span>Only you have</span><b>${only.slice(0,3).map(nm).join(", ")} in</b>`:`<span>Your boldest call</span><b>${nm(bold)} in</b><small>FanDuel gives them ${Math.max(1,Math.round(bookIn(bold)*100))}%</small>`}</div></div>
+    <div class="wide">${only.length?`<span>Only you have</span><b>${only.slice(0,3).map(nm).join(", ")} in</b><small>No one else has them in the playoffs</small>`:bookIn(bold)<.5?`<span>Your boldest call</span><b>${nm(bold)} in</b><small>FanDuel gives them ${Math.max(1,Math.round(bookIn(bold)*100))}%</small>`:`<span>Upset picks</span><b>${upsets(S.p)} of ${FUT.length}</b><small>Games you picked against the favorite</small>`}</div></div>
     ${unsaved?`<p class="warn">You changed picks since saving.</p><div class="frm"><button class="gbtn pri" id="savemine">Update my season</button></div>`:""}
     ${RENAME?nameRow:""}${m("join")}
     <div class="frm">${like?`<button class="gbtn" data-cmpwith="${esc(like.s.id)}">Compare with ${esc(like.s.nick)}</button>`:""}<button class="gbtn" id="share">Share my season</button>${RENAME?"":`<button class="lnkb" id="rename">Change name</button>`}</div>`}
@@ -145,14 +160,14 @@ function leagueDraw(){const st=document.getElementById("lstat");
   const v=document.getElementById("lview");
   const need=`<p class="empty">Fills in once friends save.</p>`;
   if(S.ltab=="board"){const fr=finalsRank();
-    if(!fr){v.innerHTML=E.length?`<table><thead><tr><th>Who</th><th class="r">Picked</th><th>Champ</th><th class="r">Style</th></tr></thead><tbody>${E.map(s=>{const R2=stand(s.p),b=bracketFor(R2,s.br),[sl,sc]=style(boldness(R2));return `<tr><td>${esc(s.label)}</td><td class="r">${Object.keys(s.p).length}/${FUT.length}</td><td>${chip(b.sb)}</td><td class="r"><span class="sty ${sc}">${sl}</span></td></tr>`}).join("")}</tbody></table><p class="empty">Scores start when real games finish. Style is how wild your playoff field is next to FanDuel's odds.</p>`:need}
+    if(!fr){v.innerHTML=E.length?`<table><thead><tr><th>Who</th><th class="r">Picked</th><th>Champ</th><th class="r">Spice</th></tr></thead><tbody>${E.map(s=>{const R2=stand(s.p),b=bracketFor(R2,s.br),[sl,sc]=style(boldness(R2));return `<tr><td>${esc(s.label)}</td><td class="r">${Object.keys(s.p).length}/${FUT.length}</td><td>${chip(b.sb)}</td><td class="r"><span class="sty ${sc}">${sl}</span></td></tr>`}).join("")}</tbody></table><p class="empty">Scores start when real games finish. Spice: how far your playoff field strays from FanDuel's odds.</p>`:need}
     else{const fp=fr.finals.filter(g=>g.pa!=null),fc=fp.filter(g=>g.fav==RESULTS[g.id]).length;
       v.innerHTML=`<p class="empty">${fr.finals.length} real final${fr.finals.length==1?"":"s"} so far. One point per game called right.</p><table><thead><tr><th>#</th><th>Who</th><th class="r">Right</th><th class="r">Hit</th></tr></thead><tbody>${fr.rows.map(r=>`<tr class="${r.s.id==ME.id?"me":""}"><td>${r.rk}</td><td>${esc(r.s.label)}</td><td class="r"><b>${r.c}</b>/${r.tot}</td><td class="r">${r.tot?Math.round(r.c/r.tot*100)+"%":"-"}</td></tr>`).join("")}<tr class="bench"><td></td><td>ESPN favorites</td><td class="r">${fc}/${fp.length}</td><td class="r">${fp.length?Math.round(fc/fp.length*100)+"%":"-"}</td></tr></tbody></table>`}}
   else if(S.ltab=="picks"){if(!E.length){v.innerHTML=need}else{const cnt={sb:{},AFC:{},NFC:{}},inc={};for(const s of E){const R2=stand(s.p),b=bracketFor(R2,s.br);cnt.sb[b.sb]=(cnt.sb[b.sb]||0)+1;cnt.AFC[b.champs.AFC]=(cnt.AFC[b.champs.AFC]||0)+1;cnt.NFC[b.champs.NFC]=(cnt.NFC[b.champs.NFC]||0)+1;for(const t of fieldOf(R2))inc[t]=(inc[t]||0)+1}
       const rows=N.ALL.map(t=>({t,g:(inc[t]||0)/E.length,b:bookIn(t)})).filter(r=>r.g>0||r.b>.02).sort((a,b)=>b.g-a.g||b.b-a.b);
       v.innerHTML=`<h4>Super Bowl champ</h4>${bars(cnt.sb,E.length)}<div class="cmp2"><div><h4>AFC champ</h4>${bars(cnt.AFC,E.length,"AFC")}</div><div><h4>NFC champ</h4>${bars(cnt.NFC,E.length,"NFC")}</div></div>
-      <h4>Who makes the playoffs</h4><p class="empty">Friends' seasons vs FanDuel's odds. Green: the group likes them more than the book does.</p>
-      <table><thead><tr><th>Team</th><th class="r">Friends</th><th class="r">FanDuel</th></tr></thead><tbody>${rows.map(r=>{const gap=Math.round((r.g-r.b)*100);return `<tr><td class="nw">${chip(r.t)} ${nm(r.t)}</td><td class="r"><b class="${gap>=10?"pos":gap<=-10?"neg":""}">${inc[r.t]||0}/${E.length}</b></td><td class="r">${Math.round(r.b*100)}%</td></tr>`}).join("")}</tbody></table>`}}
+      <h4>Who makes the playoffs</h4><p class="empty">How many friends have each team in, next to FanDuel's odds.</p>
+      <table><thead><tr><th>Team</th><th class="r">Friends</th><th class="r">FanDuel</th></tr></thead><tbody>${rows.map(r=>{const gap=Math.round((r.g-r.b)*100);return `<tr><td class="nw">${chip(r.t)} ${nm(r.t)}</td><td class="r"><b>${inc[r.t]||0} of ${E.length}</b></td><td class="r">${Math.round(r.b*100)}%</td></tr>`}).join("")}</tbody></table>`}}
   else if(S.ltab=="cmp"){const opts=[["me","You"],["liamrec","Liam's original"],...E.map(s=>[s.id,s.id==ME.id?s.nick+" (your saved)":s.label])];
     const ownDef=ownerSeason()&&ownerSeason().id!=ME.id?META.ownerId:(E.find(s=>s.id!=ME.id)||{id:"liamrec"}).id;
     if(CMPB=="owner")CMPB=ownDef;
@@ -167,8 +182,8 @@ function leagueDraw(){const st=document.getElementById("lstat");
       v.innerHTML=`<div class="frm cmpsel">${sel("cmpa",CMPA)}<span>vs</span>${sel("cmpb",CMPB)}</div>
       <p class="csum">${dis.length?`Different picks on <b>${dis.length}</b> game${dis.length==1?"":"s"}.`:"Same picks on every game."} Super Bowl: <b>${nm(ba.sb)}</b> vs <b>${nm(bb.sb)}</b>.</p>
       ${oa.length?`<div class="cdiff"><div><span class="cl2">Only ${esc(an)}</span>${oa.map(chip).join(" ")}</div><div><span class="cl2">Only ${esc(bn)}</span>${ob.map(chip).join(" ")}</div></div>`:`<p class="empty">Same 14 playoff teams.</p>`}
-      <div class="cmp2">${seedT("AFC")}${seedT("NFC")}</div>
       ${dis.length?`<h4>Where you split</h4><table class="splits"><thead><tr><th>Game</th><th>${esc(an)}</th><th>${esc(bn)}</th></tr></thead><tbody>${dis.slice(0,ALLSPLIT?999:10).map(g=>`<tr><td>Wk ${g.w} ${g.a} at ${g.h}</td><td>${pk(A,g)}</td><td>${pk(B,g)}</td></tr>`).join("")}</tbody></table>${dis.length>10&&!ALLSPLIT?`<div class="frm"><button class="gbtn" id="allsplit">Show all ${dis.length}</button></div>`:""}`:""}
+      <h4>Playoff seeds</h4><div class="cmp2">${seedT("AFC")}${seedT("NFC")}</div>
       ${SEASONS.find(x=>x.id==B.id)&&B.id!=ME.id?`<div class="frm"><button class="gbtn" data-loadseason="${esc(B.id)}">Load ${esc(B.nick)}'s picks into mine</button></div>`:""}`}}
   // commissioner
   const box=document.getElementById("commishBox"),cm=document.getElementById("commish");
