@@ -126,50 +126,33 @@ For every priced outcome your season produces (like "BUF #1 seed +X"):
 - The user id is random per browser (`pm-uid`). With a valid key the commissioner becomes `owner` on every device.
 
 ### Local state
-- localStorage `pm-plus` holds `{p, wk, conf, tier, hist (undo), br, nick, ltab}`.
-- `pm-intro` hides the intro card.
+- localStorage `pm-plus` holds `{p, wk, conf, bconf, tier, br, nick, ltab, step}`. Older saves without `step` or `bconf` load fine.
+- `pm-intro` hides the welcome screen. It only shows for a brand new browser (no `pm-plus`).
 
-## Page today, top to bottom
+## Page today
 
-1. **Field band** (dark green):
-   - title and the odds-snapshot notice
-   - presets: Blank / ESPN favorites / Liam's season / Undo
-   - section nav
-   - "How this works" intro card with three start buttons
-   - AFC/NFC toggle and the live seed list with prices
-2. **Pick games:**
-   - sticky week bar with progress per week
-   - mini field of 14 team chips
-   - preset helpers
-   - game cards: away / TIE / home, the FPI line, "Liam: X", and a group split bar
-   - yellow cards for games that decide a playoff spot
-   - a Next button that goes to the next week, then on to the bracket
-3. **Bracket:** tap-to-advance playoff tree seeded from your season, with conference and Super Bowl prices.
-4. **Bets:**
-   - summary tiles
-   - bet map
-   - tier filter
-   - ranked list showing each bet's breakers
-   - an explainer paragraph
-5. **The group** (green band):
-   - save your season
-   - pick code copy and load
-   - tabs: Leaderboard / Who's in / Champions / Compare / Boldest
-   - commissioner tools, only for the owner
-6. **Division standings.**
-7. **Fixed bottom bar:** "n/93 picked", a core/swing count, a "not saved" marker, and buttons that jump to Bets and Group.
+Four steps, one job per screen. The URL hash tracks the step (`#picks`, `#bracket`, `#bets`, `#group`; old `#league` maps to group), so the phone back button works.
 
-## Known UX problems
+- **Header:** title, the "FanDuel odds, Dec 2. Not live." line, and a sticky stepper: 1 Picks (n/93), 2 Bracket (champ), 3 Bets (best count), 4 Group (saved or not). Done steps get a check.
+- **Bottom bar:** one status line and one big button that changes by step: Next week, Next: Bracket, Next: Bets, Next: Group, then Save / Update / Share my season.
+- **Welcome** (first visit only): one line pitch, today's field as chips, Start picking / Start from the favorites.
+- **1 Picks:**
+  - sticky week bar plus the 14-chip field strip. Tap the strip to open the full field sheet (`#field`): seed plates with prices, division standings, how the ties broke.
+  - the ⋯ menu holds Undo, favorites or clear for this week, favorites for every game, Copy Liam's picks, Clear everything.
+  - game cards: away / tie / home, records, a FAVORED tag on the FPI favorite, a yellow "Flip it: X in, Y out" line on games that decide a spot, and "n of m friends agree" after you pick. Finals collapse to one row.
+  - toasts with Undo say what changed in the field.
+- **2 Bracket:** your Super Bowl champ banner with conference prices, AFC/NFC toggle, tap-to-advance rounds, then the Super Bowl.
+- **3 Bets:** "Your season says bet these". Best bets (Core) listed first; Needs some luck (Swing), Long shots, and Safe but small (Banker) are collapsed. Each bet shows "$10 pays $X" and "n games can sink it" with those games. The chart is behind "Show chart" (open by default on desktop). "How we pick these" explains the math in two lines.
+- **4 Group:**
+  - commissioner tools card at the top, owner only, collapsed (log finals, add a friend by code, remove seasons).
+  - Save card, which becomes the "You're on the board" card after saving: rank once finals exist, your champ, the friend most like you, teams only you have in (or your boldest call), Compare and Share buttons.
+  - tabs: Leaderboard (with Style: Chalk / Bold / Wild from the boldness score), Group picks (champs plus who makes the playoffs vs FanDuel), Compare (you vs one friend: teams only one of you has, 7-row seed tables, where you split).
+  - Pick codes, collapsed at the bottom.
+- **Share links:** `/?code=PM1...&from=Name` shows "Name sent you their season" with Load it / No thanks. The params are stripped from the URL.
 
-These come from a first-time phone test.
-- The page is one very long scroll, about 6 screens of different jobs stacked together. A first-time user doesn't know where they are or what's left to do.
-- There's too much text: explainer paragraphs, meta lines on every card, a long bets explainer.
-- Betting terms like core, swing, breakers and bet map aren't self-explanatory to casual fans.
-- Random or chaotic seasons push odd long shots to the top of the bets list.
-- Compare on a phone means a long scroll through two 14-team lists.
-- The presets row, section nav and intro card all compete above the fold.
-- After saving, nothing clearly says "you're done, here's how you stack up."
-- Game cards carry many small elements: FPI line, Liam's pick, group bar, tie button, decider highlight.
+## UX notes
+
+The Dec 2026 redesign answered a first-time phone test: one long scroll, too much text, betting jargon, long shots topping the bets list, a long Compare, and no "done" moment after saving. Keep new work inside that shape: one job per step, one primary button, plain fan words.
 
 ## Things that must not break
 
