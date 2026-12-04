@@ -141,6 +141,7 @@ For every priced outcome your season produces (like "BUF #1 seed +X"):
 ### Local state
 - localStorage `pm-plus` holds `{p, wk, conf, bconf, tier, br, brt, nick, ltab, step, bv}`. `brt` marks which of the 13 bracket games the user has actually tapped (old saves with a non-default `br` load as fully tapped). `bv` means the Bets step was visited with picks (it gets a check). Older saves without these keys load fine.
 - `pm-intro` hides the welcome screen. It shows until the user starts, as long as they have no picks (survives a reload).
+- `pm-seen` holds `{r, core}`: the real results this browser has already been shown, and a snapshot of its best bets at that moment. It drives the "since last time" card. It is only written after `league/results` has loaded (`RLOADED`), so the card never repeats.
 - `pm-coach` hides the yellow "How it works" card on Picks. After "Start from the favorites" the card also says every game was filled with the favorite.
 
 ## Page today
@@ -148,6 +149,7 @@ For every priced outcome your season produces (like "BUF #1 seed +X"):
 Four steps, one job per screen. The URL hash tracks the step (`#picks`, `#bracket`, `#bets`, `#group`; old `#league` maps to group), so the phone back button works.
 
 - **Header:** title, the "FanDuel odds, Dec 2. Not live." line, and a sticky stepper: 1 Picks (n/93), 2 Bracket (champ), 3 Bets (best count), 4 Group (saved or not). Done steps get a check.
+- **Since last time card** (`#since`, top of every step): appears when real finals arrive that this browser hasn't shown yet, for anyone with picks. Lists the finals (newest first, up to 3) with "You called it" or "You had the X", your record on them, then what they did to your season. It compares your picks with only the previously seen results against the current results: field moves (or "Your playoff field held"), a champ change if the Super Bowl is picked, and best bets that are gone, fell off, or joined. "Got it" clears it. Real finals already override picks everywhere (`games()` puts `RESULTS` over `S.p`); stored picks are never overwritten, so the leaderboard can score them.
 - **Bottom bar:** one status line and one big button that changes by step: Next week, Next: Bracket, Next: Bets, Next: Group, then Save / Update / Share my season.
 - **Welcome** (first visit only): one line pitch, today's field as chips, Start picking / Start from the favorites.
 - **1 Picks:**

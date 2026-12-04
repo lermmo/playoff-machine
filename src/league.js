@@ -80,7 +80,7 @@ async function leagueInit(){
   if(!ME.id)ME.canWrite=false;
   const timer=setTimeout(()=>{if(LSTATE=="loading"){LSTATE="slow";leagueRender()}},10000);
   DB.collection("seasons").onSnapshot(snap=>{SEASONS=snap.docs.filter(d=>d.exists).map(d=>cleanSeason(d.id,d.data())).filter(Boolean).sort((a,b)=>a.nick.localeCompare(b.nick));if(!snap.metadata.fromCache)clearTimeout(timer);LSTATE="ready";const me=mySeason();if(me&&!S.nick){S.nick=me.nick;save()}gamesView();leagueRender()},()=>{clearTimeout(timer);LSTATE="error";leagueRender()});
-  DB.doc("league/results").onSnapshot(s=>{const d=s.exists?s.data():{};RESULTS=cleanP(d&&d.r);CACHE.clear();render()},()=>{});
+  DB.doc("league/results").onSnapshot(s=>{const d=s.exists?s.data():{};RESULTS=cleanP(d&&d.r);RLOADED=true;CACHE.clear();render()},()=>{});
   let wroteMeta=false;
   DB.doc("league/meta").onSnapshot(s=>{META=s.exists?(s.data()||{}):{};if(ME.owner&&ME.id&&META.ownerId!==ME.id&&!wroteMeta){wroteMeta=true;DB.doc("league/meta").set({ownerId:ME.id}).catch(()=>{})}leagueRender()},()=>{});
 }

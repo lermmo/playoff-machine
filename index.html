@@ -63,6 +63,15 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .fine{font-size:13px;color:var(--mute);margin-top:10px;text-align:center}
 .incoming{background:var(--flagbg);border:2px solid var(--flag);border-radius:14px;padding:12px 14px;margin-bottom:12px}
 .incoming .frm{margin-top:8px}
+.since{background:var(--paper);border:2px solid var(--turf);border-radius:16px;padding:12px 14px;margin-top:12px}
+.since[hidden]{display:none}
+.since h3{margin:0 0 6px;font-size:17px}
+.since ul{list-style:none;margin:0;padding:0}
+.since li{margin:4px 0;font-size:15px;line-height:1.35}
+.since .fx{margin-top:8px;padding-top:8px;border-top:1.5px solid var(--line)}
+.since .ok{color:var(--win);font-weight:700}
+.since .no{color:var(--red);font-weight:700}
+.since .frm{margin-top:10px}
 
 /* picks */
 .pickbar{position:sticky;top:var(--sh);z-index:10;background:var(--bg);padding:8px 0 8px;border-bottom:1.5px solid var(--line);margin-top:-16px}
@@ -321,6 +330,7 @@ details.codes p{font-size:14px;color:var(--mute);margin-top:6px}
 <nav class="steps" aria-label="Steps"><div class="wrap" id="steps"></div></nav>
 
 <main>
+<div class="wrap"><div class="since" id="since" role="status" hidden></div></div>
 <section class="scr wrap" data-screen="picks" aria-label="Pick games">
   <div class="welcome" id="welcome" hidden>
     <div id="incoming1"></div>
@@ -741,9 +751,42 @@ function diffMsg(A,B){const fa=new Set([...A.seeds.AFC,...A.seeds.NFC]),fb=new S
   for(const c of ["AFC","NFC"])B.seeds[c].forEach((t,i)=>{if(A.seeds[c][i]!=t)changed.add(t)});
   let msg=null;if(ins.length)msg=`<b>${ins.map(nm).join(", ")} in</b> · ${outs.map(nm).join(", ")} out`;else if(changed.size)msg=`Seeds moved: ${[...changed].slice(0,3).map(t=>`${nm(t)} #${B.seeds[N.CONF[t]].indexOf(t)+1}`).join(", ")}`;
   return {msg,changed}}
+// ---------- "since last time": what new real finals did to your season ----------
+let SEEN=null,RLOADED=false;try{SEEN=JSON.parse(localStorage.getItem("pm-seen")||"null")}catch(e){}
+const coreSnap=()=>bestSplit().core.map(o=>({k:o.k,t:o.t,lab:o.lab,n:o.br.length}));
+function seenSave(){SEEN={r:{...RESULTS},core:coreSnap()};try{localStorage.setItem("pm-seen",JSON.stringify(SEEN))}catch(e){}}
+function sinceView(){const el=document.getElementById("since");if(!el)return;
+  const has=Object.keys(S.p).length>0,sr=(SEEN&&SEEN.r)||{};
+  const fresh=FUT.filter(g=>RESULTS[g.id]&&sr[g.id]!==RESULTS[g.id]);
+  if(!has||!fresh.length){el.hidden=true;el.innerHTML="";if(RLOADED)seenSave();return}
+  if(WELCOME){el.hidden=true;return}
+  // Your season as it stood before these finals: old results on top of your picks.
+  const old={};for(const g of FUT)if(sr[g.id]&&RESULTS[g.id]===sr[g.id])old[g.id]=sr[g.id];
+  const Rb=N.standings([...PASTG,...FUT.map(g=>({a:g.a,h:g.h,r:old[g.id]||S.p[g.id]||null}))]);
+  const list=[...fresh].sort((a,b)=>b.w-a.w),shown=list.slice(0,3);
+  let hit=0,had=0;for(const g of fresh){const m=S.p[g.id];if(m){had++;if(m==RESULTS[g.id])hit++}}
+  const line=g=>{const v=RESULTS[g.id],m=S.p[g.id];const lose=v==g.a?g.h:g.a;
+    const what=v=="T"?`${nm(g.a)} and ${nm(g.h)} tied.`:`${nm(v)} beat the ${nm(lose)}.`;
+    const you=!m?"":m==v?` <span class="ok">You called it.</span>`:` <span class="no">You had ${m=="T"?"a tie":"the "+nm(m)}.</span>`;
+    return `<li><b>${what}</b>${you}</li>`};
+  const fx=[];const d=diffMsg(Rb,R);fx.push(d.msg?`Your field: ${d.msg}`:"Your playoff field held.");
+  if(isDec(12)){const cb=bracketFor(Rb,S.br).sb,cn=bracketFor(R,S.br).sb;if(cb!=cn)fx.push(`Your champ is now the <b>${nm(cn)}</b>, not the ${nm(cb)}.`)}
+  const now=new Map(OUT.map(o=>[o.k,o])),core=(SEEN&&SEEN.core)||[];
+  const nc=coreSnap(),nk=new Set(nc.map(c=>c.k)),ok=new Set(core.map(c=>c.k)),bl=c=>`${nm(c.t)}: ${c.lab}`;
+  const gone=core.filter(c=>!now.has(c.k)),off=core.filter(c=>now.has(c.k)&&!nk.has(c.k)),add=nc.filter(c=>!ok.has(c.k));
+  const safer=core.filter(c=>nk.has(c.k)&&now.get(c.k).br.length<c.n);
+  if(core.length){
+    if(gone.length)fx.push(`Bet${gone.length>1?"s":""} gone: ${gone.slice(0,2).map(bl).join(", ")}.`);
+    if(off.length)fx.push(`Off your best bets: ${off.slice(0,2).map(bl).join(", ")}.`);
+    if(add.length)fx.push(`New best bet${add.length>1?"s":""}: ${add.slice(0,2).map(c=>`${bl(c)} ${fo(now.get(c.k).o)}`).join(", ")}.`);
+    if(safer.length)fx.push(`Safer now: ${safer.slice(0,2).map(bl).join(", ")}.`);
+    if(!gone.length&&!off.length&&!add.length)fx.push("Your best bets held.")}
+  el.innerHTML=`<h3>${fresh.length==1?"A real result is in":`${fresh.length} real results are in`}</h3><ul>${shown.map(line).join("")}${list.length>3?`<li>And ${list.length-3} more final${list.length-3>1?"s":""}.</li>`:""}</ul>${had>1?`<p class="hint">You went ${hit} for ${had}.</p>`:""}<ul class="fx">${fx.map(x=>`<li>${x}</li>`).join("")}</ul><div class="frm"><button class="gbtn pri" data-act="sincex">Got it</button></div>`;
+  el.hidden=false}
+
 function render(opts={}){const prev=R;analyze();field();let changed=null;
   if(prev&&opts.toast){const d=diffMsg(prev,R);changed=d.changed;if(d.msg)toast(d.msg)}
-  mini(changed);weeks();gamesView();bets();divs();bracket();leagueRender();chrome();save()}
+  mini(changed);weeks();gamesView();bets();divs();bracket();leagueRender();chrome();sinceView();save()}
 function push(){S.hist.push(JSON.stringify(S.p));if(S.hist.length>40)S.hist.shift()}
 function hideToast(){document.getElementById("toast").classList.remove("on")}
 function goWeek(w){S.wk=w;hideToast();weeks();gamesView();chrome();save();window.scrollTo(0,0)}
@@ -762,6 +805,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");
     if(a=="undo"){if(!S.hist.length)return;S.p=JSON.parse(S.hist.pop());closeMenu();document.getElementById("toast").classList.remove("on");render({toast:true});return}
     if(a=="wk"){goWeek(S.wk+1);return}
     if(a=="field"){openField();return}
+    if(a=="sincex"){seenSave();sinceView();return}
     if(a=="coachx"){try{localStorage.setItem("pm-coach","1")}catch(e){}document.getElementById("coach").hidden=true;return}
     if(a=="coach"){closeMenu();if(S.step!="picks")go("picks");document.getElementById("coach").hidden=false;window.scrollTo(0,0);return}
     if(a=="save"){saveMine();return}
@@ -861,7 +905,7 @@ async function leagueInit(){
   if(!ME.id)ME.canWrite=false;
   const timer=setTimeout(()=>{if(LSTATE=="loading"){LSTATE="slow";leagueRender()}},10000);
   DB.collection("seasons").onSnapshot(snap=>{SEASONS=snap.docs.filter(d=>d.exists).map(d=>cleanSeason(d.id,d.data())).filter(Boolean).sort((a,b)=>a.nick.localeCompare(b.nick));if(!snap.metadata.fromCache)clearTimeout(timer);LSTATE="ready";const me=mySeason();if(me&&!S.nick){S.nick=me.nick;save()}gamesView();leagueRender()},()=>{clearTimeout(timer);LSTATE="error";leagueRender()});
-  DB.doc("league/results").onSnapshot(s=>{const d=s.exists?s.data():{};RESULTS=cleanP(d&&d.r);CACHE.clear();render()},()=>{});
+  DB.doc("league/results").onSnapshot(s=>{const d=s.exists?s.data():{};RESULTS=cleanP(d&&d.r);RLOADED=true;CACHE.clear();render()},()=>{});
   let wroteMeta=false;
   DB.doc("league/meta").onSnapshot(s=>{META=s.exists?(s.data()||{}):{};if(ME.owner&&ME.id&&META.ownerId!==ME.id&&!wroteMeta){wroteMeta=true;DB.doc("league/meta").set({ownerId:ME.id}).catch(()=>{})}leagueRender()},()=>{});
 }
